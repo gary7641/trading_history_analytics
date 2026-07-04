@@ -1,6 +1,6 @@
 // trade-analyzer.js
-
-// v0.0260308003 + sort-by-closeTime + sync body theme
+// THA Version: v0.9.1-core-safe-start
+// v0.0260308003 + sort-by-closeTime + sync body theme + safe analyze flow
 
 let globalTrades = [];
 let globalBySymbol = {};
@@ -24,15 +24,26 @@ let cumulativeMode = "all"; // "all" | "separate"
   if (!themeInput || !body) return;
 
   // 跟 Hub：讀 body 上的 data-theme / localStorage，預設 light
-  const saved =
-    document.documentElement.dataset.theme || localStorage.getItem("theme") || "light";
+ let saved = "light";
+  try {
+    saved =
+      document.documentElement.dataset.theme ||
+      localStorage.getItem("theme") ||
+      "light";
+  } catch (err) {
+    saved = document.documentElement.dataset.theme || "light";
+  }
   document.documentElement.dataset.theme = saved;
   themeInput.checked = saved === "dark";
 
   themeInput.addEventListener("change", () => {
     const theme = themeInput.checked ? "dark" : "light";
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("theme", theme);
+    try {
+      localStorage.setItem("theme", theme);
+    } catch (err) {
+      console.warn("[THA] localStorage unavailable");
+    }
   });
 })();
 
@@ -54,10 +65,9 @@ let cumulativeMode = "all"; // "all" | "separate"
   });
 })();
 
-// Analyze button
 const analyzeBtn = document.getElementById("analyzeBtn");
 if (analyzeBtn) {
-  analyzeBtn.addEventListener("click", handleAnalyze);
+  analyzeBtn.addEventListener("click", startAnalysisSafe);
 }
 
 // Reset button
@@ -79,16 +89,58 @@ document.addEventListener("click", (e) => {
   const activeSymbolBtn = document.querySelector(".symbol-btn.active");
   const sym = activeSymbolBtn ? activeSymbolBtn.dataset.symbol : "ALL";
   const trades = sym === "ALL" ? globalTrades : globalBySymbol[sym] || [];
-    // renderMfeMaeHoldingCharts(trades);
+  if (typeof renderMfeMaeHoldingCharts === "function") {
+  renderMfeMaeHoldingCharts(trades);
+}
 });
 
-function handleAnalyze() {
+function startAnalysisSafe() {
   const fileInput = document.getElementById("csvFile");
   const file = fileInput ? fileInput.files[0] : null;
   if (!file) {
     alert("請先選擇 CSV 檔案");
     return;
   }
+
+  const eaSelect = document.getElementById("eaSelect");
+  globalEAKey = eaSelect ? eaSelect.value : "SMA";
+
+  setAnalyzeLoading(true);
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      parseCsv(e.target.result);
+
+      if (!globalTrades.length) {
+        alert("CSV 內沒有有效交易紀錄");
+        return;
+      }
+
+      buildAllSafe();
+    } catch (err) {
+      console.error("[THA] fatal analyze error", err);
+      alert("分析過程發生錯誤，請檢查 CSV 格式或稍後再試。");
+    } finally {
+      setAnalyzeLoading(false);
+    }
+  };
+
+  reader.onerror = () => {
+    setAnalyzeLoading(false);
+    alert("CSV 讀取失敗");
+  };
+
+  reader.readAsText(file);
+}
+
+function setAnalyzeLoading(isLoading) {
+  const btn = document.getElementById("analyzeBtn");
+  if (!btn) return;
+  btn.disabled = isLoading;
+  btn.textContent = isLoading ? "分析中..." : "開始分析";
+}
+
   const eaSelect = document.getElementById("eaSelect");
   globalEAKey = eaSelect ? eaSelect.value : "SMA";
 
@@ -312,37 +364,53 @@ function expandBody(id) {
 }
 
 // ---------- 總流程 / RESET ----------
-function buildAll() {
-  if (!globalTrades.length) {
-    alert("CSV 內沒有有效交易紀錄");
-    return;
-  }
-
+function buildAllSafe() {
   const acc = buildAccountSummary();
 
-  renderSummaryCards(acc);
-  document.getElementById("summaryCardsSection").style.display = "block";
-  expandBody("summaryCardsBody");
+  safeRun("summary-cards", () => {
+    renderSummaryCards(acc);
+    const section = document.getElementById("summaryCardsSection");
+    if (section) section.style.display = "block";
+    expandBody("summaryCardsBody");
+  });
 
-  renderAccountStats(acc.stats);
-  renderMinimumArea(acc.stats);
-  renderAccountCharts(acc);
-  document.getElementById("accountSection").style.display = "block";
-  expandBody("accountBody");
+  safeRun("account-section", () => {
+    renderAccountStats(acc.stats);
+    renderMinimumArea(acc.stats);
+    renderAccountCharts(acc);
+    const section = document.getElementById("accountSection");
+    if (section) section.style.display = "block";
+    expandBody("accountBody");
+  });
 
-  renderSymbolButtons();
-  document.getElementById("symbolSection").style.display = "block";
-  renderSymbolMiniCharts();
-  expandBody("symbolBody");
+  safeRun("symbol-section", () => {
+    renderSymbolButtons();
+    const section = document.getElementById("symbolSection");
+    if (section) section.style.display = "block";
+    renderSymbolMiniCharts();
+    expandBody("symbolBody");
+  });
 
-  renderSymbol("ALL");
+  safeRun("symbol-default", () => {
+    renderSymbol("ALL");
+  });
+}
+
+function safeRun(name, fn) {
+  try {
+    fn();
+    console.log(`[THA] section ok: ${name}`);
+  } catch (err) {
+    console.error(`[THA] section failed: ${name}`, err);
+  }
 }
 
 function resetView() {
   globalTrades = [];
-    // Show MAE/MFE and Drawdown sections
-  document.getElementById("maeMfeSection").style.display = "block";
-  document.getElementById("drawdownSection").style.display = "block";
+   const maeMfeSection = document.getElementById("maeMfeSection");
+  const drawdownSection = document.getElementById("drawdownSection");
+  if (maeMfeSection) maeMfeSection.style.display = "none";
+  if (drawdownSection) drawdownSection.style.display = "none";
   globalBySymbol = {};
   globalEAKey = "SMA";
   mfeMaeMode = "pips";
@@ -446,7 +514,7 @@ function resetView() {
   const themeInput = document.getElementById("themeSwitch");
   if (themeInput) {
     themeInput.checked = false; // false = light
-    document.document.documentElement.dataset.theme = "light";
+    document.documentElement.dataset.theme = "light";
     localStorage.setItem("theme", "light");
   }
 
@@ -702,20 +770,25 @@ function renderSymbol(symbol) {
 
   let martinSummary = null;
 
-  if (rule.martin && symbol !== "ALL") {
-    const m = buildMartinForSymbol(trades);
-    martinSummary = m.martinSummary;
-    renderMartinTables(symbol, m.tablePerSide);
-    document.getElementById("martinSection").style.display = "block";
-  } else {
-    document.getElementById("martinSection").style.display = "none";
-  }
+if (rule.martin && symbol !== "ALL") {
+  const m = buildMartinForSymbol(trades);
+  martinSummary = m.martinSummary;
+  renderMartinTables(symbol, m.tablePerSide);
+  document.getElementById("martinSection").style.display = "block";
+} else {
+  document.getElementById("martinSection").style.display = "none";
+}
 
-  //   renderMfeMaeHoldingCharts(trades);
-  renderSymbolExtraCharts(symbol, trades);
+if (typeof renderMfeMaeHoldingCharts === "function") {
+  renderMfeMaeHoldingCharts(trades);
+}
+renderSymbolExtraCharts(symbol, trades);
 
-  const swot = buildSwotForEA(globalEAKey, symbol, stats, martinSummary);
-    //   renderSwot(swot);
+const swot = buildSwotForEA(globalEAKey, symbol, stats, martinSummary);
+if (typeof renderSwot === "function") {
+  renderSwot(swot);
+}
+}
 }
 
 function renderSymbolStats(stats) {
