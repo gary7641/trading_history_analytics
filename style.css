@@ -786,3 +786,21 @@ button {
   }
 }
 }
+
+.tha-build-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:4px 10px;
+  margin-left:8px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:999px;
+  font-size:12px;
+  line-height:1;
+  opacity:.88;
+  background:rgba(255,255,255,.06);
+}
+
+html[data-theme="light"] .tha-build-badge{
+  border-color:rgba(0,0,0,.12);
+  background:rgba(0,0,0,.04);
+}
