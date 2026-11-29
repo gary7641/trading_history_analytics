@@ -98,49 +98,8 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
     </div>
     <div class="d-flex gap-2">
       <button type="button" id="analyzeBtn" class="btn btn-primary-a2">開始分析</button>
-      <button type="button" id="exportPdfBtn" class="btn btn-secondary-a2">EXPORT PDF</button>
       <button type="button" id="resetBtn" class="btn btn-secondary-a2">Reset</button>
     </div>
-    </div>
-    <div id="thaReportBox" class="border rounded-3 p-3 mt-3 bg-light" style="display:none;">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-        <strong>THA Report</strong>
-        <select id="thaRptTpl" class="form-select form-select-sm" style="width:auto;">
-          <option value="analyst" selected>Analyst（Show All − RAW）</option>
-          <option value="board">Board Pack</option>
-          <option value="audit">Audit Trail</option>
-        </select>
-      </div>
-      <div class="row g-2 mb-2">
-        <div class="col-md-3"><label class="form-label small mb-0">Signal ID *</label>
-          <input id="thaRptSignalId" class="form-control form-control-sm" placeholder="36912"></div>
-        <div class="col-md-3"><label class="form-label small mb-0">Signal Name</label>
-          <input id="thaRptName" class="form-control form-control-sm"></div>
-        <div class="col-md-3"><label class="form-label small mb-0">Broker / AC</label>
-          <input id="thaRptBroker" class="form-control form-control-sm" placeholder="Vantage · DEMO"></div>
-        <div class="col-md-3"><label class="form-label small mb-0">Owner（可空）</label>
-          <input id="thaRptOwner" class="form-control form-control-sm"></div>
-      </div>
-      <label class="small d-block mb-1"><input type="checkbox" id="thaRptShowAll" checked> Show All（Exclude RAW）</label>
-      <div id="thaRptChaps" class="d-flex flex-wrap gap-2 small mb-2">
-        <label><input type="checkbox" data-chap="cover" checked> 0 封面</label>
-        <label><input type="checkbox" data-chap="snap" checked> 1 Snapshot</label>
-        <label><input type="checkbox" data-chap="curve" checked> 2 曲線+月</label>
-        <label><input type="checkbox" data-chap="stats" checked> 3 Stats</label>
-        <label><input type="checkbox" data-chap="symbol" checked> 4 Symbol</label>
-        <label><input type="checkbox" data-chap="mgLayer" checked> 5 馬丁層數</label>
-        <label><input type="checkbox" data-chap="mgGroup"> 6 馬丁每組</label>
-        <label><input type="checkbox" data-chap="mfe" checked> 7 MFE/MAE</label>
-        <label><input type="checkbox" data-chap="heat" checked> 8 Heat</label>
-        <label><input type="checkbox" data-chap="dd" checked> 9 Drawdown</label>
-        <label><input type="checkbox" data-chap="swot"> 10 SWOT（未啟用）</label>
-        <label><input type="checkbox" data-chap="closed" checked> 11 已平倉摘要</label>
-        <span class="text-muted">RAW 永遠唔入</span>
-      </div>
-      <div class="d-flex gap-2">
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="thaRptCancel">取消</button>
-        <button type="button" class="btn btn-sm btn-primary" id="thaRptGo">Export PDF</button>
-      </div>
     </div>
   <div id="tha-status" class="mt-3 small"></div>
 
@@ -513,10 +472,37 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
 </div><!-- analysisArea -->
 </main>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script>
 
 function loadThaStats() {}
+const THA_STORE_KEY = 'tha.standalone.csv.v1';
+function thaSaveSession(csv, name) {
+  const pack = {
+    csv: String(csv || ''),
+    name: name || 'signal.csv',
+    ea: document.getElementById('eaSelect')?.value || ''
+  };
+  if (!pack.csv) return;
+  try {
+    localStorage.setItem(THA_STORE_KEY, JSON.stringify(pack));
+  } catch (e) {
+    console.warn('THA save failed', e);
+  }
+}
+function thaLoadSession() {
+  try {
+    const raw = localStorage.getItem(THA_STORE_KEY);
+    if (!raw) return null;
+    const pack = JSON.parse(raw);
+    if (!pack || !pack.csv) return null;
+    return pack;
+  } catch (e) {
+    return null;
+  }
+}
+function thaClearSession() {
+  try { localStorage.removeItem(THA_STORE_KEY); } catch (e) {}
+}
 function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>')
@@ -1030,6 +1016,7 @@ function parseYourCSV(text) {
 
     renderDistribution(result.bySymbol, result);
     renderSymbolMartingale(result);
+    if (window.thaLoadedCsvText) thaSaveSession(window.thaLoadedCsvText, fileName);
   }
 
   function handleAnalyze() {
@@ -3453,62 +3440,118 @@ thaRptBindOnce();
 function exportThaPdf(result, opts) {
   opts = opts || { basic: true, monthly: true, symbol: true };
   const ch = opts.ch || {
-    cover: true,
-    snap: opts.basic !== false,
-    curve: !!opts.monthly,
-    stats: opts.basic !== false,
-    symbol: !!opts.symbol,
-    mgLayer: true,
-    mgGroup: false,
-    mfe: true,
-    heat: true,
-    dd: true,
-    swot: false,
-    closed: true
+    cover: true, snap: true, curve: true, stats: true, symbol: true,
+    mgLayer: true, mgGroup: false, mfe: true, heat: true, dd: true, swot: false, closed: true
   };
   if (!window.jspdf || !window.jspdf.jsPDF) {
-    alert('jsPDF 未載入，請刷新頁面後再試');
+    alert('jsPDF not loaded');
     return;
   }
+  const trades = result.trades || [];
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   let y = 40;
-  const need = (h) => {
-    if (y + h > 780) { doc.addPage(); y = 40; }
-  };
+  const need = (h) => { if (y + h > 780) { doc.addPage(); y = 40; } };
   const line = (t, s = 11) => {
     doc.setFontSize(s);
-    const lines = doc.splitTextToSize(String(t ?? ''), 520);
-    need(lines.length * (s + 4));
+    const lines = doc.splitTextToSize(String(t ?? ''), 515);
+    need(lines.length * (s + 3) + 2);
     doc.text(lines, 40, y);
-    y += lines.length * (s + 4);
+    y += lines.length * (s + 3) + 2;
+  };
+  const money = (n) => {
+    const v = Number(n) || 0;
+    return (v >= 0 ? '+' : '') + v.toFixed(2);
+  };
+  const paintCharts = () => {
+    const area = document.getElementById('analysisArea');
+    const prev = area ? area.style.display : '';
+    if (area) area.style.display = 'block';
+    const blocks = Array.from(document.querySelectorAll('.analysis-block'));
+    const on = blocks.map(b => b.classList.contains('active'));
+    blocks.forEach(b => b.classList.add('active'));
+    try {
+      if (typeof renderOverviewCharts === 'function') renderOverviewCharts(result);
+      if (typeof renderMfeMae === 'function') renderMfeMae(result);
+      if (typeof renderHeatmap === 'function') renderHeatmap(result);
+      if (typeof renderDrawdown === 'function') renderDrawdown(result);
+      if (typeof drawDrawdownCharts === 'function') drawDrawdownCharts(result);
+    } catch (e) { console.warn(e); }
+    blocks.forEach((b, i) => { if (!on[i]) b.classList.remove('active'); });
+    if (area && prev === 'none') area.style.display = 'none';
   };
   const addCanvas = (id, h) => {
     const el = document.getElementById(id);
-    if (!el || typeof el.toDataURL !== 'function') {
-      line('（未有圖 ' + id + ' — 請先開過該 THA tab）', 9);
+    if (!el || !el.width || typeof el.toDataURL !== 'function') {
+      line('(no chart: ' + id + ')', 9);
       return;
     }
     try {
       const img = el.toDataURL('image/png', 0.92);
-      const w = 515;
-      const hh = h || 200;
+      const hh = h || 180;
       need(hh + 8);
-      doc.addImage(img, 'PNG', 40, y, w, hh);
-      y += hh + 10;
+      doc.addImage(img, 'PNG', 40, y, 515, hh);
+      y += hh + 8;
     } catch (e) {
-      line('（截圖失敗 ' + id + '）', 9);
+      line('(chart failed: ' + id + ')', 9);
     }
   };
   const cover = opts.cover || {};
-  const sid = cover.signalId || window.thaSignalId || '—';
-  const gen = new Date().toLocaleString('zh-HK', { hour12: false });
+  const sid = cover.signalId || window.thaSignalId || '-';
+  const gen = new Date().toLocaleString('en-GB', { hour12: false });
   const stamp = () => {
     doc.setFontSize(8);
-    doc.text('TSS Signal Helper  #' + sid + '  ·  ' + gen, 40, 820);
+    doc.text('TSS Signal Helper  #' + sid + '  ' + gen, 40, 820);
+  };
+  const sideStats = (list) => {
+    const n = list.length;
+    const wins = list.filter(t => (t.profit || 0) > 0).length;
+    const profit = list.reduce((s, t) => s + (Number(t.profit) || 0), 0);
+    return { n, wins, wr: n ? (wins / n * 100) : 0, profit };
+  };
+  const dumpLayers = (title, list) => {
+    line(title, 12);
+    if (!list.length) { line('(none)', 10); return; }
+    if (typeof groupMartingaleSets !== 'function' || typeof aggregateMartinLayers !== 'function') {
+      line('martingale functions missing', 10);
+      return;
+    }
+    const groups = groupMartingaleSets(list);
+    const agg = aggregateMartinLayers(groups, 'group');
+    const layers = agg.layers || [];
+    line('Groups ' + (agg.groupCount || groups.length) + '   Orders ' + list.length, 10);
+    const finish = {};
+    groups.forEach(g => {
+      const n = (g && g.length) || 0;
+      if (n) finish[n] = (finish[n] || 0) + 1;
+    });
+    const finTxt = Object.keys(finish).sort((a, b) => Number(a) - Number(b))
+      .map(k => k + '-layer x' + finish[k]).join('   ');
+    if (finTxt) line('Close depth: ' + finTxt, 9);
+    line('Layer   Lots              Trades   WR%    Profit      Pips', 9);
+    let cum = 0;
+    layers.forEach(L => {
+      const pr = Number(L.sumProfit || 0);
+      cum += pr;
+      line(
+        String(L.layerNum).padEnd(6, ' ') + '  ' +
+        String(L.lotsLabel || '').padEnd(16, ' ') + '  ' +
+        String(L.tradeCount || 0).padEnd(7, ' ') + '  ' +
+        Number(L.winRate || 0).toFixed(1).padStart(5, ' ') + '  ' +
+        money(pr).padStart(10, ' ') + '  ' +
+        Number(L.sumPips || 0).toFixed(1),
+        9
+      );
+    });
+    line('Cum profit ' + money(cum), 10);
   };
 
+  paintCharts();
+
   if (ch.cover !== false) {
+    const p = Number(result.totalProfit || 0);
+    const dep = Number(result.initial_balance || 0);
+    const pct = dep ? (p / dep * 100) : 0;
     line('TSS Signal Helper', 18);
     line('Trade History Report', 12);
     line('Signal ID: ' + sid, 16);
@@ -3517,26 +3560,37 @@ function exportThaPdf(result, opts) {
     if (cover.owner) line('Owner: ' + cover.owner);
     line('Template: ' + (opts.template || 'analyst'));
     line('CSV: ' + (document.getElementById('info-csv')?.textContent || window.thaLoadedCsvName || '-'));
-    line('Period: ' + (document.getElementById('info-startdate')?.textContent || '-'));
-    line('Initial Deposit: $' + Number(result.initial_balance || 0).toFixed(2));
+    line('Period: ' + (document.getElementById('rangeStartLabel')?.textContent || '-') +
+      ' -> ' + (document.getElementById('rangeEndLabel')?.textContent || '-'));
+    line('Initial Deposit: $' + dep.toFixed(2));
+    line('Profit: ' + money(p) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)');
+    line('Win rate: ' + Number(result.winRate || 0).toFixed(1) + '%    Trades: ' + (result.totalTrades || trades.length));
+    line('Max DD: ' + Number(result.max_dd_pct || 0).toFixed(2) + '%  ($' + Number(result.max_dd_money || 0).toFixed(2) + ')');
+    line('Final Balance: $' + Number(result.finalBalance || 0).toFixed(2));
     line('Generated: ' + gen);
-    line('Not investment advice · RAW excluded');
-    line('--------------------------------');
+    line('Not investment advice. RAW excluded. Labels in English (PDF font has no Chinese).');
     stamp();
   }
 
   if (ch.snap || ch.stats) {
     doc.addPage(); y = 40;
-    line('1 / 3  Snapshot + Statistics', 14);
+    line('1  Snapshot + Statistics', 14);
     const p = Number(result.totalProfit || 0);
     const dep = Number(result.initial_balance || 0);
     const pct = dep ? (p / dep * 100) : 0;
-    line('Profit: ' + (p >= 0 ? '+' : '') + p.toFixed(2) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)');
-    line('WinRate: ' + Number(result.winRate || 0).toFixed(1) + '%');
-    line('Trades: ' + (result.totalTrades || 0) + '  Win ' + (result.winTrades || 0) + '  Loss ' + (result.lossTrades || 0));
+    const buy = sideStats(trades.filter(t => t.type === 'buy'));
+    const sell = sideStats(trades.filter(t => t.type === 'sell'));
+    line('Profit: ' + money(p) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)');
+    line('Win rate: ' + Number(result.winRate || 0).toFixed(1) + '%');
+    line('Trades: ' + (result.totalTrades || trades.length) +
+      '   Win ' + (result.winTrades || 0) + '   Loss ' + (result.lossTrades || 0));
+    line('BUY  ' + buy.n + '   WR ' + buy.wr.toFixed(1) + '%   Profit ' + money(buy.profit));
+    line('SELL ' + sell.n + '   WR ' + sell.wr.toFixed(1) + '%   Profit ' + money(sell.profit));
     line('Max DD: ' + Number(result.max_dd_pct || 0).toFixed(2) + '%  ($' + Number(result.max_dd_money || 0).toFixed(2) + ')');
-    line('Avg Win: ' + Number(result.avgWin || 0).toFixed(2) + '   Avg Loss: ' + Number(result.avgLoss || 0).toFixed(2));
-    line('Max Win: ' + Number(result.maxWin || 0).toFixed(2) + '   Max Loss: ' + Number(result.maxLoss || 0).toFixed(2));
+    line('Avg Win: ' + Number(result.avgWin || 0).toFixed(2) + '    Avg Loss: ' + Number(result.avgLoss || 0).toFixed(2));
+    line('Max Win: ' + Number(result.maxWin || 0).toFixed(2) + '    Max Loss: ' + Number(result.maxLoss || 0).toFixed(2));
+    line('Sub deposits: ' + Number(result.subDeposits || 0).toFixed(2) +
+      '    Withdrawals: ' + Number(result.subWithdrawals || 0).toFixed(2));
     line('Final Balance: $' + Number(result.finalBalance || 0).toFixed(2));
     stamp();
   }
@@ -3544,117 +3598,160 @@ function exportThaPdf(result, opts) {
   if (ch.curve) {
     doc.addPage(); y = 40;
     line('2  Cumulative + Monthly', 14);
-    addCanvas('cumProfitChart', 210);
-    try {
-      const map = {};
-      (result.trades || []).forEach(t => {
-        const d = t.openTime instanceof Date ? t.openTime : null;
-        if (!d) return;
-        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-        map[key] = (map[key] || 0) + (Number(t.profit) || 0);
-      });
-      Object.keys(map).sort().forEach(k => {
-        const v = map[k];
-        line(k + ': ' + (v >= 0 ? '+' : '') + v.toFixed(2), 10);
-      });
-    } catch (e) {}
+    addCanvas('cumProfitChart', 200);
+    addCanvas('weekdayProfitChart', 140);
+    addCanvas('hourlyProfitChart', 140);
+    const map = {};
+    trades.forEach(t => {
+      const d = t.openTime instanceof Date ? t.openTime : null;
+      if (!d) return;
+      const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      map[key] = (map[key] || 0) + (Number(t.profit) || 0);
+    });
+    line('Month        Profit', 10);
+    Object.keys(map).sort().forEach(k => line(k + '     ' + money(map[k]), 10));
+    const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const wProfit = [0, 0, 0, 0, 0, 0, 0];
+    const wN = [0, 0, 0, 0, 0, 0, 0];
+    trades.forEach(t => {
+      if (!(t.openTime instanceof Date)) return;
+      const i = t.openTime.getDay();
+      wProfit[i] += Number(t.profit) || 0;
+      wN[i] += 1;
+    });
+    line('Weekday   Trades   Profit', 10);
+    wd.forEach((name, i) => line(name + '      ' + String(wN[i]).padStart(4, ' ') + '    ' + money(wProfit[i]), 10));
     stamp();
   }
 
   if (ch.symbol) {
-    line('4  Symbol Profit', 14);
-    Object.entries(result.bySymbol || {}).sort((a, b) =>
-      (b[1].total_profit || 0) - (a[1].total_profit || 0)
-    ).forEach(([s, v]) => {
-      line(s + ': ' + Number(v.total_profit || 0).toFixed(2) + '  (' + (v.deals || 0) + ')', 10);
+    doc.addPage(); y = 40;
+    line('4  Symbol', 14);
+    const by = {};
+    trades.forEach(t => {
+      const s = t.symbol || '?';
+      if (!by[s]) by[s] = { profit: 0, n: 0, win: 0, buy: 0, sell: 0, lots: 0 };
+      by[s].profit += Number(t.profit) || 0;
+      by[s].n += 1;
+      by[s].lots += Number(t.lots) || 0;
+      if ((t.profit || 0) > 0) by[s].win += 1;
+      if (t.type === 'sell') by[s].sell += Number(t.profit) || 0;
+      else by[s].buy += Number(t.profit) || 0;
     });
-    if (!result.bySymbol) {
-      const map = {};
-      (result.trades || []).forEach(t => {
-        const s = t.symbol || '?';
-        if (!map[s]) map[s] = { profit: 0, n: 0 };
-        map[s].profit += Number(t.profit) || 0; map[s].n++;
-      });
-      Object.entries(map).forEach(([s, v]) => line(s + ': ' + v.profit.toFixed(2) + ' (' + v.n + ')', 10));
-    }
-  }
-
-  if (ch.mgLayer) {
-    doc.addPage(); y = 40;
-    line('5  Martingale layers', 14);
-    line('舊單 Max*=0 只代表無 track，唔好當風險係 0', 9);
-    const dumpSide = (side, list) => {
-      line(side, 12);
-      if (!list.length) { line('(無單)', 10); return; }
-      if (typeof groupMartingaleSets !== 'function' || typeof aggregateMartinLayers !== 'function') {
-        line('搵唔到馬丁函數', 10); return;
-      }
-      const groups = groupMartingaleSets(list);
-      const { layers, groupCount } = aggregateMartinLayers(groups, 'lot');
-      line('組數 ' + groupCount + '  單數 ' + list.length, 10);
-      line('層  Trades  WR%  SUM Profit  Cum', 10);
-      let cum = 0;
-      (layers || []).forEach(L => {
-        cum += Number(L.profit || L.sumProfit || 0);
-        const wr = Number(L.winRate || 0).toFixed(1);
-        const pr = Number(L.profit != null ? L.profit : L.sumProfit || 0).toFixed(2);
-        const n = L.trades || L.count || L.n || 0;
-        const lv = L.layer != null ? L.layer : L.level;
-        line(String(lv) + '   ' + n + '   ' + wr + '   ' + pr + '   ' + cum.toFixed(2), 10);
-      });
-    };
-    const trades = result.trades || [];
-    dumpSide('BUY', trades.filter(t => t.type === 'buy'));
-    dumpSide('SELL', trades.filter(t => t.type === 'sell'));
-    stamp();
-  }
-
-  if (ch.mgGroup) {
-    line('6  Martingale groups（摘要）', 14);
-    line('每組明細以畫面「② 每組」為準；PDF 先出組數。', 9);
-  }
-
-  if (ch.mfe) {
-    doc.addPage(); y = 40;
-    line('7  MFE / MAE', 14);
-    addCanvas('mfeMaeMainChart', 200);
-    addCanvas('mfeMaeHoldingChart', 160);
-    stamp();
-  }
-  if (ch.heat) {
-    line('8  Heat Map', 14);
-    addCanvas('heatmapChart', 180);
-  }
-  if (ch.dd) {
-    doc.addPage(); y = 40;
-    line('9  Drawdown', 14);
-    addCanvas('ddEquityChart', 190);
-    addCanvas('ddBalanceChart', 190);
-    stamp();
-  }
-  if (ch.swot) {
-    line('10  SWOT（未啟用）', 14);
-    line('標準 SWOT + TOWS 未定稿，本頁留位。', 10);
-  }
-  if (ch.closed) {
-    doc.addPage(); y = 40;
-    line('11  Closed summary（最近 40，非 RAW）', 14);
-    const rows = (result.trades || []).slice(-40).reverse();
-    rows.forEach(t => {
-      const pr = Number(t.profit || 0);
+    line('Symbol     Trades   WR%     Profit       BUY        SELL      Lots', 9);
+    Object.entries(by).sort((a, b) => b[1].profit - a[1].profit).forEach(([s, v]) => {
+      const wr = v.n ? (v.win / v.n * 100) : 0;
       line(
-        String(t.ticket || '') + '  ' + (t.symbol || '') + '  ' + (t.type || '') + '  ' +
-        (pr >= 0 ? '+' : '') + pr.toFixed(2) + '  ' + String(t.comment || '').slice(0, 24),
+        s.padEnd(10, ' ') + '  ' + String(v.n).padStart(4, ' ') + '   ' +
+        wr.toFixed(1).padStart(5, ' ') + '   ' + money(v.profit).padStart(10, ' ') + '   ' +
+        money(v.buy).padStart(10, ' ') + '   ' + money(v.sell).padStart(10, ' ') + '   ' +
+        v.lots.toFixed(2),
         9
       );
     });
     stamp();
   }
 
-  stamp();
+  if (ch.mgLayer) {
+    doc.addPage(); y = 40;
+    line('5  Martingale by layer', 14);
+    line('Layer = order sequence inside one martingale group.', 8);
+    dumpLayers('ALL', trades);
+    const symbols = [...new Set(trades.map(t => t.symbol || '?'))].sort();
+    symbols.forEach(sym => {
+      const list = trades.filter(t => (t.symbol || '?') === sym);
+      line('--- ' + sym + ' ---', 12);
+      dumpLayers('BUY', list.filter(t => t.type === 'buy'));
+      dumpLayers('SELL', list.filter(t => t.type === 'sell'));
+    });
+    stamp();
+  }
+
+  if (ch.mgGroup) {
+    doc.addPage(); y = 40;
+    line('6  Martingale groups (one row per group)', 14);
+    if (typeof groupMartingaleSets === 'function') {
+      const symbols = [...new Set(trades.map(t => t.symbol || '?'))].sort();
+      symbols.forEach(sym => {
+        ['buy', 'sell'].forEach(side => {
+          const list = trades.filter(t => (t.symbol || '?') === sym && t.type === side);
+          const groups = groupMartingaleSets(list);
+          if (!groups.length) return;
+          line(sym + ' ' + side.toUpperCase() + '  groups ' + groups.length, 11);
+          line('#    Layers   Profit     First open', 9);
+          const rows = groups.map((g, i) => {
+            const profit = (g || []).reduce((s, t) => s + (Number(t.profit) || 0), 0);
+            const first = (g || []).map(t => t.openTime).filter(d => d instanceof Date).sort((a, b) => a - b)[0];
+            return { i: i + 1, n: (g || []).length, profit, first };
+          }).sort((a, b) => b.profit - a.profit);
+          rows.forEach(r => {
+            const when = r.first ? r.first.toISOString().slice(0, 16).replace('T', ' ') : '-';
+            line(String(r.i).padEnd(5, ' ') + String(r.n).padEnd(8, ' ') + money(r.profit).padEnd(10, ' ') + when, 8);
+          });
+        });
+      });
+    }
+    stamp();
+  }
+
+  if (ch.mfe) {
+    doc.addPage(); y = 40;
+    line('7  MFE / MAE', 14);
+    addCanvas('mfeMaeMainChart', 200);
+    addCanvas('mfeMaeHoldingChart', 150);
+    stamp();
+  }
+  if (ch.heat) {
+    doc.addPage(); y = 40;
+    line('8  Heat Map', 14);
+    addCanvas('heatmapChart', 220);
+    stamp();
+  }
+  if (ch.dd) {
+    doc.addPage(); y = 40;
+    line('9  Drawdown', 14);
+    addCanvas('ddEquityChart', 200);
+    addCanvas('ddBalanceChart', 200);
+    line('Max DD ' + Number(result.max_dd_pct || 0).toFixed(2) + '%   $' + Number(result.max_dd_money || 0).toFixed(2), 11);
+    stamp();
+  }
+  if (ch.swot) {
+    doc.addPage(); y = 40;
+    line('10  SWOT', 14);
+    line('Not calculated in this standalone THA.', 10);
+    stamp();
+  }
+  if (ch.closed) {
+    doc.addPage(); y = 40;
+    line('11  Closed trades (not RAW pivot)', 14);
+    line('Open                Symbol    Side   Lots    Profit      Pips   Comment', 8);
+    const rows = trades.slice().sort((a, b) => {
+      const ta = a.openTime instanceof Date ? a.openTime.getTime() : 0;
+      const tb = b.openTime instanceof Date ? b.openTime.getTime() : 0;
+      return tb - ta;
+    });
+    rows.forEach(t => {
+      const when = (t.openTime instanceof Date)
+        ? t.openTime.toISOString().slice(0, 16).replace('T', ' ')
+        : String(t.openTimeStr || '').slice(0, 16);
+      const pr = Number(t.profit || 0);
+      line(
+        when.padEnd(18, ' ') + '  ' +
+        String(t.symbol || '').padEnd(8, ' ') + '  ' +
+        String(t.type || '').padEnd(5, ' ') + '  ' +
+        Number(t.lots || 0).toFixed(2).padStart(5, ' ') + '  ' +
+        money(pr).padStart(10, ' ') + '  ' +
+        Number(t.pips || 0).toFixed(1).padStart(7, ' ') + '  ' +
+        String(t.comment || '').slice(0, 22),
+        8
+      );
+    });
+    stamp();
+  }
+
   doc.save('THA_Report_' + String(sid).replace(/[^\w-]/g, '_') + '.pdf');
-  alert('✅ 已匯出 PDF（圖要先喺 THA 開過對應 tab 先有 canvas）');
 }
+
 function getThaTradesForRaw() {
   if (typeof filteredTrades !== 'undefined' && filteredTrades && filteredTrades.length) {
     return filteredTrades;
@@ -4269,30 +4366,29 @@ document.getElementById('csvFile')?.addEventListener('change', () => {
   const f = document.getElementById('csvFile');
   if (f && f.files && f.files[0] && typeof handleAnalyze === 'function') handleAnalyze();
 });
-document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
-  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
-  if (!res) return alert('請先完成分析');
-  const box = document.getElementById('thaReportBox');
-  if (box) box.style.display = '';
-  const sid = document.getElementById('thaRptSignalId');
-  if (sid && !sid.value) {
-    const name = window.thaLoadedCsvName || '';
-    const m = name.match(/(?:forex-forest|algo-forest)-signals-page-(\d+)/i);
-    if (m) sid.value = m[1];
-  }
-  const nm = document.getElementById('thaRptName');
-  if (nm && !nm.value) nm.value = document.getElementById('eaSelect')?.value || '';
-});
 document.getElementById('resetBtn')?.addEventListener('click', () => {
   const f = document.getElementById('csvFile');
   if (f) f.value = '';
   window.thaLoadedCsvText = null;
   window.thaLoadedCsvName = null;
-  document.getElementById('tha-status').innerHTML = '';
-  document.getElementById('analysisArea').style.display = 'none';
-  const box = document.getElementById('thaReportBox');
-  if (box) box.style.display = 'none';
+  window.thaSignalId = null;
+  lastResult = null;
+  window.lastResult = null;
+  thaClearSession();
+  const st = document.getElementById('tha-status');
+  if (st) st.innerHTML = '<span class="text-muted">已清除。重新整理都唔會再載入呢份 CSV。</span>';
+  const area = document.getElementById('analysisArea');
+  if (area) area.style.display = 'none';
 });
+(function restoreThaSession() {
+  const pack = thaLoadSession();
+  if (!pack) return;
+  const sel = document.getElementById('eaSelect');
+  if (sel && pack.ea) sel.value = pack.ea;
+  window.thaLoadedCsvText = pack.csv;
+  window.thaLoadedCsvName = pack.name || 'signal.csv';
+  if (typeof analyzeCsvText === 'function') analyzeCsvText(pack.csv, window.thaLoadedCsvName);
+})();
 document.querySelectorAll('#heatmapViewBy button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('#heatmapViewBy button').forEach(b => b.classList.remove('active'));
