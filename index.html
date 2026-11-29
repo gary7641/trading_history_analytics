@@ -17,7 +17,7 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
   padding: 14px 20px; display:flex; justify-content:space-between; align-items:center; }
 .topbar h1 { font-size:1.15rem; margin:0; font-weight:700; }
 .topbar .sub { font-size:.78rem; opacity:.9; }
-.wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+.wrap { width: 100%; max-width: none; margin: 0 auto; padding: 12px 16px; }
 .panel { background: rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.7);
   border-radius:16px; padding:18px 20px; margin:14px 0; box-shadow: 0 8px 20px rgba(15,23,42,.08); }
 .panel-title { margin:0 0 14px; font-size:1.1rem; font-weight:600; }
@@ -63,7 +63,8 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
 .hit-sl, tr.hit-sl > td { background:#fed7aa !important; }
 .tp-sl-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:12px; }
 .tp-sl-bar label { font-size:.75rem; color:#64748b; display:block; margin-bottom:2px; }
-.tp-sl-bar input { width:110px; }
+#rawArea, #pivotArea { overflow-x: auto; }
+#rawArea table, #pivotArea table { white-space: nowrap; width: max-content; min-width: 100%; }
 
 </style>
 </head>
@@ -4155,7 +4156,7 @@ function renderRawTable() {
   rawArea.innerHTML = renderRawFilterBar(allTrades) +
     `<div class="small text-muted mb-1">RAW · 12px 色格 · 行+欄重疊自動混色 · ✕隱藏 · 顯示 ${trades.length} / ${allTrades.length} 筆</div>
   <div style="max-height:75vh;overflow:auto;">
-  <table class="table table-sm table-bordered bg-white mb-0" style="font-size:0.78rem;">
+  <table class="table table-sm table-bordered bg-white mb-0" style="font-size:0.78rem;white-space:nowrap;width:max-content;min-width:100%;">
     <thead class="table-light" style="position:sticky;top:0;z-index:1;">
       <tr>${headCells}</tr>
     </thead>
