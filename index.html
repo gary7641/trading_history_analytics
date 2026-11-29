@@ -82,20 +82,6 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
       <label class="form-label small text-muted">上傳 CSV</label>
       <input type="file" id="csvFile" accept=".csv,.txt" class="form-control" style="min-width:240px;">
     </div>
-    <div>
-      <label class="form-label small text-muted">EA</label>
-      <select id="eaSelect" class="form-select" style="min-width:220px;">
-        <option value="SMA 3.0">SMA 3.0</option>
-        <option value="MKD 3.0">MKD 3.0</option>
-        <option value="FLASH 3.0">FLASH 3.0</option>
-        <option value="S10 3.0">S10 3.0</option>
-        <option value="SMA Pro 5.0">SMA Pro 5.0</option>
-        <option value="MKD Pro 5.0">MKD Pro 5.0</option>
-        <option value="Non FF EA with Martingale">Non FF EA with Martingale</option>
-        <option value="Non FF EA without Martingale">Non FF EA without Martingale</option>
-        <option value="Manual">Manual</option>
-      </select>
-    </div>
     <div class="d-flex gap-2">
       <button type="button" id="analyzeBtn" class="btn btn-primary-a2">開始分析</button>
       <button type="button" id="resetBtn" class="btn btn-secondary-a2">Reset</button>
@@ -122,7 +108,6 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
             <button data-block="mfe-mae">MFE + MAE</button>
             <button data-block="heatmap">Heat Map</button>
             <button data-block="drawdown">Drawdown</button>
-            <button data-block="swot">SWOT</button>
             <button data-block="rawpivot">RAW + Pivot</button>
           </div>
 
@@ -463,12 +448,6 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
   </div>
 </div>
 
-<div class="analysis-block" id="block-swot">
-  <section class="panel">
-    <h2 class="panel-title">SWOT</h2>
-    <p class="text-muted mb-0">呢版未有 SWOT。SWOT 要另外接策略同數據，唔係 CSV 直接計到。</p>
-  </section>
-</div>
 </div><!-- analysisArea -->
 </main>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -937,7 +916,6 @@ function parseYourCSV(text) {
     renderOverviewCharts(result);
 
     document.getElementById('analysisArea').style.display = 'block';
-    applyThaAnalysisMenu(await eaAnalysisByName(document.getElementById('eaSelect')?.value || ''));
     if (status) status.innerHTML = `<span class="text-success">✅ 成功解析 ${result.totalTrades} 筆交易</span>`;
     if (typeof fillGroupVisibilityBox === 'function') {
     fillGroupVisibilityBox('shlVisBox', 'shlVis');
