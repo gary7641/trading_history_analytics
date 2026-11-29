@@ -1,335 +1,4261 @@
-<!-- THA Version: v0.9.0-stable -->
 <!DOCTYPE html>
-<html lang="zh-HK" data-theme="light">
+<html lang="zh-HK">
 <head>
-  <meta charset="UTF-8" />
-  <title>Trade History Analyzer</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- CSS -->
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THA · Trade History Analyzer</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+
+:root { --brand:#7c3aed; --accent:#f97316; --bg:#f5f5f5; --text:#111827; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
+  radial-gradient(circle at 20% 30%, rgba(124,58,237,.12) 0%, transparent 40%),
+  radial-gradient(circle at 80% 70%, rgba(249,115,22,.10) 0%, transparent 40%),
+  var(--bg); color: var(--text); }
+.topbar { background: linear-gradient(135deg, var(--brand), var(--accent)); color:#fff;
+  padding: 14px 20px; display:flex; justify-content:space-between; align-items:center; }
+.topbar h1 { font-size:1.15rem; margin:0; font-weight:700; }
+.topbar .sub { font-size:.78rem; opacity:.9; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+.panel { background: rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.7);
+  border-radius:16px; padding:18px 20px; margin:14px 0; box-shadow: 0 8px 20px rgba(15,23,42,.08); }
+.panel-title { margin:0 0 14px; font-size:1.1rem; font-weight:600; }
+.btn-primary-a2 { background: linear-gradient(135deg, var(--brand), var(--accent)); border:none; color:#fff; font-weight:600; border-radius:999px; padding:8px 22px; }
+.btn-secondary-a2 { background:#f9fafb; border:1px solid #d1d5db; color:#111827; border-radius:999px; padding:7px 18px; }
+.analysis-menu { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.analysis-menu button { border:1px solid #d1d5db; background:#fff; border-radius:999px; padding:6px 16px; font-size:.88rem; cursor:pointer; }
+.analysis-menu button.active { background: var(--brand); color:#fff; border-color: var(--brand); }
+.analysis-block { display:none; }
+.analysis-block.active { display:block; }
+.summary-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+.summary-card { background:#f9fafb; border-radius:12px; border:1px solid #e5e7eb; padding:14px; }
+.pos { color:#16a34a; } .neg { color:#dc2626; }
+.acct-meta { font-size:.82rem; color:#64748b; margin-bottom:10px; }
+.acct-row { display:grid; grid-template-columns: 150px 130px 1fr; align-items:center; gap:8px; margin-bottom:6px; font-size:.88rem; }
+.acct-row .acct-label { color:#475569; font-weight:600; }
+.acct-row .acct-val { font-variant-numeric: tabular-nums; text-align:right; white-space:nowrap; }
+.acct-bar-track { height:10px; background:#e2e8f0; border-radius:99px; overflow:hidden; display:flex; }
+.acct-bar-fill { height:100%; border-radius:99px; min-width:2px; }
+.acct-bar-seg { height:100%; flex-grow:0; flex-shrink:0; min-width:3px; }
+.btn-bal-plus { cursor:pointer; margin-left:4px; user-select:none; }
+.btn-profit-sym { border:1px solid #cbd5e1; background:#fff; border-radius:999px; font-size:.75rem; padding:2px 10px; cursor:pointer; }
+.btn-profit-sym.active { background:#0ea5e9; color:#fff; border-color:#0ea5e9; }
+.mini-equity-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap:12px; }
+.mini-card { background:#f8fafc; border:1px solid #e5e7eb; border-radius:12px; padding:12px; cursor:pointer; }
+.mini-card:hover { border-color:#7c3aed; box-shadow: 0 4px 12px rgba(124,58,237,.15); }
+.mini-card .symbol-name { font-weight:600; font-size:.9rem; }
+.mini-card .profit-value { font-size:.95rem; font-weight:600; }
+.mini-card .mdd-value { font-size:.8rem; color:#dc2626; }
+.mini-card .mini-sub { font-size:.72rem; color:#6b7280; }
+.mini-canvas-wrap { height:70px; margin:8px 0; }
+.martingale-table { font-size:.82rem; }
+.martingale-table th { background:#f8fafc; white-space:nowrap; }
+.expand-btn { cursor:pointer; font-size:1.15rem; user-select:none; }
+.layer-summary { background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:10px 14px; margin-bottom:10px; font-size:.85rem; }
+.layer-detail-row { display:none; }
+.martingale-table tr.layer-red td { background:#fee2e2 !important; }
+.martingale-table tr.layer-yellow td { background:#fef9c3 !important; }
+.martingale-table tr.layer-green td { background:#dcfce7 !important; }
+.martingale-table tr.layer-blue td { background:#e0f2fe !important; }
+.martingale-table tr.layer-bright-blue td { background:#bae6fd !important; font-weight:600; }
+.hit-tp, tr.hit-tp > td { background:#bbf7d0 !important; }
+.hit-sl, tr.hit-sl > td { background:#fed7aa !important; }
+.tp-sl-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+.tp-sl-bar label { font-size:.75rem; color:#64748b; display:block; margin-bottom:2px; }
+.tp-sl-bar input { width:110px; }
+
+</style>
 </head>
 <body>
-  <!-- 頂部 HEADER -->
-  <header class="top-header">
-    <div class="top-header-inner">
-      <div class="top-header-left">
-        <div class="top-header-title">
-          <div class="app-name">Trade History Analyzer</div>
-        </div>
+<header class="topbar"><div><h1>Trade History Analyzer</h1><div class="sub">獨立版 · 只分析 CSV · 唔連 TSS</div></div></header>
+<main class="wrap">
+        <section class="panel">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+      <h2 class="panel-title mb-0 d-flex flex-wrap align-items-center gap-2">
+        <span>Trade History Analyzer</span>
+        </h2>
       </div>
-
-      <div class="top-header-right">
-        <span class="switch-text-left">Light</span>
-        <label class="switch">
-          <input type="checkbox" id="themeSwitch" />
-          <span class="slider"></span>
-        </label>
-        <span class="switch-text-right">Dark</span>
-
-        <select id="langSelect" class="lang-select">
-          <option value="zh">繁</option>
-          <option value="en">EN</option>
-        </select>
-
-        <div class="powered-text">
-          Powered by FF48 (THA v0.9.0-stable)
-          <a href="mailto:gary7641@gmail.com">Gary 珅緒</a>
-        </div>
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+    <div>
+      <label class="form-label small text-muted">上傳 CSV</label>
+      <input type="file" id="csvFile" accept=".csv,.txt" class="form-control" style="min-width:240px;">
+    </div>
+    <label class="small d-block mb-1"><input type="checkbox" id="thaRptShowAll" checked> Show All（Exclude RAW）</label>
+      <div id="thaRptChaps" class="d-flex flex-wrap gap-2 small mb-2">
+        <label><input type="checkbox" data-chap="cover" checked> 0 封面</label>
+        <label><input type="checkbox" data-chap="snap" checked> 1 Snapshot</label>
+        <label><input type="checkbox" data-chap="curve" checked> 2 曲線+月</label>
+        <label><input type="checkbox" data-chap="stats" checked> 3 Stats</label>
+        <label><input type="checkbox" data-chap="symbol" checked> 4 Symbol</label>
+        <label><input type="checkbox" data-chap="mgLayer" checked> 5 馬丁層數</label>
+        <label><input type="checkbox" data-chap="mgGroup"> 6 馬丁每組</label>
+        <label><input type="checkbox" data-chap="mfe" checked> 7 MFE/MAE</label>
+        <label><input type="checkbox" data-chap="heat" checked> 8 Heat</label>
+        <label><input type="checkbox" data-chap="dd" checked> 9 Drawdown</label>
+        <label><input type="checkbox" data-chap="swot"> 10 SWOT（未啟用）</label>
+        <label><input type="checkbox" data-chap="closed" checked> 11 已平倉摘要</label>
+        <span class="text-muted">RAW 永遠唔入</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="thaRptCancel">取消</button>
+        <button type="button" class="btn btn-sm btn-primary" id="thaRptGo">⬇ Export PDF</button>
       </div>
     </div>
-  </header>
+  <div id="tha-status" class="mt-3 small"></div>
 
-  <!-- 1. 匯入 MT4/MT5 報表 CSV -->
+<div id="uploadProgressArea" style="display:none; margin-top:12px;">
+  <div class="d-flex justify-content-between small mb-1">
+    <span id="uploadProgressText">上傳中...</span>
+    <span id="uploadProgressPercent">0%</span>
+  </div>
+  <div class="progress" style="height:8px;">
+    <div id="uploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width:0%"></div>
+  </div>
+</div>
+  
+</section>
+
+        <div id="analysisArea" style="display:none;">
+          <div class="analysis-menu" id="analysisMenu">
+            <button class="active" data-block="overview">總覽 + 資金曲線</button>
+            <button data-block="symbol-martingale">Symbol + 馬丁</button>
+            <button data-block="mfe-mae">MFE + MAE</button>
+            <button data-block="heatmap">Heat Map</button>
+            <button data-block="drawdown">Drawdown</button>
+            <button data-block="swot">SWOT</button>
+            <button data-block="rawpivot">RAW + Pivot</button>
+          </div>
+
+          <!-- 總覽 -->
+<!-- 基本資料 -->
+<section class="panel mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h2 class="panel-title mb-0" style="font-size:1rem;">基本資料</h2>
+    <button type="button" class="btn-profit-sym" id="btnProfitBySymbol">Profit：按 Symbol 色</button>
+  </div>
+
+  <div class="acct-meta">
+    <div><strong>CSV File:</strong> <span id="info-csv">-</span>
+      &nbsp;·&nbsp; <strong>Start Period:</strong> <span id="info-startdate">-</span></div>
+    <div><strong>Signal Page:</strong> <span id="info-signalurl">-</span></div>
+  </div>
+
+  <div id="accountBarsBody">
+    <!-- JS renderAccountBars 填 -->
+  </div>
+
+  <!-- 保留隱藏 span 畀舊 code 唔報錯 -->
+  <span id="info-initial" class="d-none">-</span>
+  <span id="info-deposit" class="d-none">-</span>
+  <span id="info-balance" class="d-none">-</span>
+  <span id="btnShowBalanceDetail" class="d-none">➕</span>
+
+  <!-- Balance Detail Table -->
+  <div id="balanceDetailArea" class="mt-3" style="display:none;">
+    <h6 class="mb-2" id="balanceDetailTitle">Balance 詳細記錄</h6>
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered text-center mb-0" style="font-size:0.82rem;">
+        <thead class="table-light">
+          <tr><th>Date</th><th>Type</th><th>Amount</th></tr>
+        </thead>
+        <tbody id="balanceDetailBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== Monthly Growth ===== -->
+  <div class="mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0">Monthly Growth</h6>
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-outline-primary active" id="btnMonthlyAmount">金額</button>
+        <button type="button" class="btn btn-outline-primary" id="btnMonthlyPercent">百分比</button>
+      </div>
+    </div>
+    
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered text-center mb-0" id="monthlyGrowthTable" style="font-size:0.82rem;">
+        <thead class="table-light">
+          <tr>
+            <th>Year</th>
+            <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th>
+            <th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th>
+            <th>Year</th>
+          </tr>
+        </thead>
+        <tbody id="monthlyGrowthBody">
+          <!-- 由 JS 填入 -->
+        </tbody>
+      </table>
+    </div>
+    <div class="text-end small text-muted mt-1" id="avgMonthlyGrowth">Average Monthly Growth: -</div>
+  </div>
+
+  <!-- ===== 日期範圍雙向拖拉條 ===== -->
+  <div class="mt-4 pt-3 border-top">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0">分析日期範圍</h6>
+      <div class="small">
+        <span id="rangeStartLabel">-</span> → <span id="rangeEndLabel">-</span>
+      </div>
+    </div>
+    
+    <div class="px-2">
+      <div class="d-flex align-items-center gap-2">
+        <input type="range" class="form-range" id="dateRangeStart" min="0" max="100" value="0" step="1">
+        <input type="range" class="form-range" id="dateRangeEnd" min="0" max="100" value="100" step="1">
+      </div>
+      <div class="d-flex justify-content-between small text-muted mt-1">
+        <span id="sliderMinDate">-</span>
+        <span id="sliderMaxDate">-</span>
+      </div>
+    </div>
+  </div>
+</section>
+          
+          <div class="analysis-block active" id="block-overview">
+            <section class="panel">
+              <h2 class="panel-title">總覽 Summary + 資金曲線</h2>
+              <div class="summary-grid mb-4">
+                <div class="summary-card">
+                  <div class="d-flex justify-content-between gap-3 flex-wrap">
+                    <div>
+                      <div class="small text-muted">📈 Total Trades</div>
+                      <div class="fs-3 fw-bold" id="stat-trades">-</div>
+                    </div>
+                    <div>
+                      <div class="small text-primary">BUY Trades</div>
+                      <div class="fs-5 fw-bold text-primary" id="stat-buy">-</div>
+                      <div class="small text-primary" id="stat-buy-pct">-</div>
+                    </div>
+                    <div>
+                      <div class="small text-danger">SELL Trades</div>
+                      <div class="fs-5 fw-bold text-danger" id="stat-sell">-</div>
+                      <div class="small text-danger" id="stat-sell-pct">-</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="summary-card">
+                  <div class="d-flex justify-content-between gap-3 flex-wrap">
+                    <div>
+                      <div class="small text-muted">🎯 Win Rate</div>
+                      <div class="fs-3 fw-bold" id="stat-winrate">-</div>
+                    </div>
+                    <div>
+                      <div class="small text-primary">BUY Win%</div>
+                      <div class="fs-5 fw-bold text-primary" id="stat-buy-winrate">-</div>
+                    </div>
+                    <div>
+                      <div class="small text-danger">SELL Win%</div>
+                      <div class="fs-5 fw-bold text-danger" id="stat-sell-winrate">-</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="summary-card">
+                  <div class="small text-muted">💰 Total Profit</div>
+                  <div class="fs-3 fw-bold" id="stat-profit">-</div>
+                </div>
+                <div class="summary-card">
+                  <div class="small text-muted">📉 Max DD</div>
+                  <div class="fs-4 fw-bold neg" id="stat-dd">-</div>
+                </div>
+              </div>
+
+<!-- ===== Cumulative Profit (線圖 + All/Separate) ===== -->
+<div class="mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="mb-0">Cumulative Profit</h6>
+    <div class="d-flex gap-2 align-items-center">
+    <div class="btn-group btn-group-sm">
+      <button type="button" class="btn btn-primary" id="btnCumAll">All</button>
+      <button type="button" class="btn btn-outline-primary" id="btnCumSeparate">Separate</button>
+    </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCumDeselect" style="display:none;">Deselect</button>
+    </div>
+  </div>
+  <div style="height: 320px; position: relative;">
+    <canvas id="cumProfitChart"></canvas>
+  </div>
+</div>
+<div id="cumSymbolButtons" class="d-flex flex-wrap gap-2 mb-2" style="display:none;"></div>
+
+<!-- ===== 四個柱狀圖 ===== -->
+<div class="row g-3 mt-3">
+  <div class="col-md-6">
+    <h6 class="mb-2">Weekday Profit</h6>
+    <div style="height: 220px; position: relative;">
+      <canvas id="weekdayProfitChart"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <h6 class="mb-2">Weekday Trades</h6>
+    <div style="height: 220px; position: relative;">
+      <canvas id="weekdayTradesChart"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <h6 class="mb-2">Hourly Profit</h6>
+    <div style="height: 220px; position: relative;">
+      <canvas id="hourlyProfitChart"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <h6 class="mb-2">Hourly Trades</h6>
+    <div style="height: 220px; position: relative;">
+      <canvas id="hourlyTradesChart"></canvas>
+    </div>
+  </div>
+</div>
+
+              <h6 class="mb-2">Distribution By Symbol</h6>
+              <div id="distributionArea"></div>
+            </section>
+          </div>
+
+          <!-- Symbol + 馬丁 -->
+          <div class="analysis-block" id="block-symbol-martingale">
+            <section class="panel">
+              <h2 class="panel-title">4. Symbol／Comment／Magic 一覽與 Mini Equity</h2>
+              <div class="mb-3" id="mgFilterBar">
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                  <strong class="me-1">篩選</strong>
+                  <button type="button" class="btn btn-sm btn-primary" id="mgDimSymbol" onclick="setMgFilterDim('symbol')">Symbol</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="mgDimComment" onclick="setMgFilterDim('comment')">Comment</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="mgDimMagic" onclick="setMgFilterDim('magic')">Magic Number</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearMgFilter()">全選／清篩選</button>
+                </div>
+                <div class="small text-muted mb-1">可多選（再撳取消）。空 = 全部。</div>
+                <div id="symbolButtons" class="mt-2"></div>
+              </div>
+              <div class="d-flex flex-wrap gap-2 align-items-center mb-3" id="mgViewBar">
+                <strong class="me-1">分析</strong>
+                <button type="button" class="btn btn-sm btn-primary" id="mgViewLayers" onclick="setMgView('layers')">① 層數分析</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="mgViewGroups" onclick="setMgView('groups')">② 每組馬丁</button>
+                <span class="small text-muted" id="mgFilterHint"></span>
+              </div>
+              <h6 class="mb-2">Symbol 累積 Profit 小圖（含 MDD）</h6>
+              <div id="miniEquityGrid" class="mini-equity-grid"></div>
+              <hr class="my-4">
+              <div id="martingaleContent">
+                <p class="text-muted">點擊上方 Symbol 或小卡查看深入分析 + 馬丁層數（BUY / SELL 分開）</p>
+              </div>
+            </section>
+          </div>
+
+<!-- MFE + MAE -->
+<div class="analysis-block" id="block-mfe-mae">
   <section class="panel">
-    <h1 class="panel-title">1. 匯入 MT4/MT5 報表 CSV</h1>
+    <h2 class="panel-title">MFE + MAE Analysis</h2>
 
-    <div class="upload-controls">
-      <div class="field">
-        <label for="csvFile">交易報表 CSV</label>
-        <div class="file-input-wrapper">
-          <input type="file" id="csvFile" accept=".csv" />
-        </div>
+    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+      <div class="btn-group">
+        <button type="button" class="btn btn-sm btn-primary" id="btnMfe">MFE</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="btnMae">MAE</button>
       </div>
-
-      <div class="field">
-        <label for="eaSelect">EA 類型</label>
-        <select id="eaSelect">
-          <option value="SMA">SMA (Standard)</option>
-          <option value="SMA_Pro">SMA Pro</option>
-          <option value="MKD">MKD (Standard)</option>
-          <option value="MKD_Pro">MKD Pro</option>
-          <option value="Flash">Flash (Standard)</option>
-          <option value="Flash_Pro">Flash Pro</option>
-          <option value="S10">S10 (Standard)</option>
-          <option value="S10_Pro">S10 Pro</option>
-          <option value="OtherBasic">Other EA (Basic)</option>
-          <option value="OtherPro">Other EA (Pro)</option>
-        </select>
-      </div>
-
-      <div class="upload-buttons">
-        <button id="analyzeBtn" class="primary">
-          <span class="rocket">🚀</span>
-          <span>開始分析</span>
-        </button>
-        <button id="resetBtn" class="secondary">Reset</button>
+      <div class="btn-group">
+        <button type="button" class="btn btn-sm btn-outline-secondary active" id="btnHours">Holding Hours</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDays">Days Held</button>
       </div>
     </div>
+
+    <!-- Symbol Filter -->
+    <div class="mb-3">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <label class="form-label small fw-bold mb-0">Symbol Filter（可多選）</label>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnSymbolFilterDeselect">Dis-Select</button>
+      </div>
+    <div id="symbolFilterContainer" class="d-flex flex-wrap gap-2"></div>
+
+    <!-- 上面圖 -->
+    <div style="height: 320px; position: relative; margin-bottom: 24px;">
+      <canvas id="mfeMaeMainChart"></canvas>
+    </div>
+
+    <!-- 下面圖 -->
+    <div style="height: 220px; position: relative;">
+      <canvas id="mfeMaeHoldingChart"></canvas>
+    </div>
+
+    <div id="mfeMaeSummary" class="mt-3"></div>
   </section>
+</div>
 
-  <!-- 2. 帳戶 Summary Cards -->
-  <section id="summaryCardsSection" class="panel" style="display:none;">
-    <div class="collapsible-header" data-target="summaryCardsBody">
-      <h2>2. 帳戶總覽 Summary</h2>
-      <span class="collapse-toggle">－</span>
-    </div>
-    <div id="summaryCardsBody" class="collapsible-body">
-      <div class="summary-grid">
-        <div class="summary-card">
-          <h3>成長 & 期間</h3>
-          <div class="summary-value" id="growthValue">0 %</div>
-          <div class="summary-sub" id="growthPeriod"></div>
-
-          <div class="summary-row">
-            <span>Algo</span>
-            <span id="radarAlgo">EA Radar</span>
-          </div>
-          <div class="summary-row">
-            <span>勝率</span>
-            <span id="radarProfitTrades"></span>
-          </div>
-          <div class="summary-row">
-            <span>虧損率</span>
-            <span id="radarLossTrades"></span>
-          </div>
-          <div class="summary-row">
-            <span>Max DD</span>
-            <span id="radarMaxDD"></span>
-          </div>
-          <div class="summary-row">
-            <span>PF</span>
-            <span id="radarPF"></span>
-          </div>
-          <div class="summary-row">
-            <span>活動度</span>
-            <span id="radarActivity"></span>
-          </div>
-        </div>
-
-        <div class="summary-card">
-          <h3>Equity / Profit</h3>
-          <div class="summary-row">
-            <span>Initial Deposit</span>
-            <span id="initialDepositValue">0.00</span>
-          </div>
-
-          <div class="bar-group">
-            <div class="bar-label">Equity</div>
-            <div class="bar-track">
-              <div id="equityBar" class="bar-fill"></div>
-            </div>
-          </div>
-
-          <div class="bar-group">
-            <div class="bar-label">Profit</div>
-            <div class="bar-track">
-              <div id="profitBar" class="bar-fill bar-profit"></div>
-            </div>
-          </div>
-
-          <div class="summary-row" style="margin-top:6px;">
-            <span>Equity</span>
-            <span id="equityValue">0.00</span>
-          </div>
-          <div class="summary-row">
-            <span>Profit</span>
-            <span id="profitValue">0.00</span>
-          </div>
-        </div>
-
-        <div class="summary-card">
-          <h3>Minimum Area (Key Stats)</h3>
-          <div id="minimumArea"></div>
-        </div>
+<div class="analysis-block" id="block-heatmap">
+  <section class="panel">
+    <h2 class="panel-title">Heat Map</h2>
+    
+    <div class="mb-3">
+      <label class="form-label small">View By:</label>
+      <div class="btn-group btn-group-sm" id="heatmapViewBy">
+        <button type="button" class="btn btn-outline-primary active" data-view="weekday">Weekday</button>
+        <button type="button" class="btn btn-outline-primary" data-view="hour">Hour</button>
+        <button type="button" class="btn btn-outline-primary" data-view="symbol">Symbol</button>
       </div>
     </div>
-  </section>
 
-  <!-- 3. 帳戶總體分析 -->
-  <section id="accountSection" class="panel" style="display:none;">
-    <div class="collapsible-header" data-target="accountBody">
-      <h2>3. 帳戶總體分析</h2>
-      <span class="collapse-toggle">－</span>
+    <div style="height: 380px; position: relative;">
+      <canvas id="heatmapChart"></canvas>
     </div>
-    <div id="accountBody" class="collapsible-body">
-      <div class="account-layout">
-        <div class="account-stats">
-          <h3>帳戶統計</h3>
-          <div id="accountStats"></div>
-        </div>
 
-        <div class="account-charts">
-          <div class="chart-card">
-            <h3>Equity Curve</h3>
-            <canvas id="equityChart"></canvas>
-          </div>
-          <div class="chart-card">
-            <h3>Weekday Trades</h3>
-            <canvas id="weekdayChart"></canvas>
-          </div>
-          <div class="chart-card">
-            <h3>Symbol Profit 排名</h3>
-            <canvas id="symbolProfitChart"></canvas>
-          </div>
-        </div>
+    <div id="heatmapSummary" class="mt-3 small text-muted"></div>
+  </section>
+</div>          
+
+<div class="analysis-block" id="block-drawdown">
+  <section class="panel">
+    <h2 class="panel-title">Drawdown Analysis</h2>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-outline-primary active" id="btnDdEquity">Equity</button>
+        <button type="button" class="btn btn-outline-primary" id="btnDdBalance">Balance</button>
+      </div>
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-outline-secondary active" id="btnDdAbsolute">Absolute</button>
+        <button type="button" class="btn btn-outline-secondary" id="btnDdRelative">Relative</button>
+      </div>
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-outline-secondary active" id="btnDdAmount">Amount ($)</button>
+        <button type="button" class="btn btn-outline-secondary" id="btnDdRatio">Ratio (%)</button>
+      </div>
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-primary" id="btnDdAll">All Symbol</button>
+        <button type="button" class="btn btn-outline-primary" id="btnDdSingle">Single Symbol</button>
       </div>
     </div>
-  </section>
 
-  <!-- 4. Symbol Buttons + Mini Charts -->
-  <section id="symbolSection" class="panel" style="display:none;">
-    <div class="collapsible-header" data-target="symbolBody">
-      <h2>4. Symbol 一覽與 Mini Equity</h2>
-      <span class="collapse-toggle">－</span>
+    <!-- 只保留一組 Symbol 多選（Single 模式） -->
+    <div id="ddSymbolSelect" class="mb-3" style="display:none;">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <label class="form-label small fw-bold mb-0">選擇 Symbol（可多選）</label>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDdDeselect">Dis-Select</button>
+      </div>
+      <div id="ddSymbolButtons" class="d-flex flex-wrap gap-2"></div>
     </div>
-    <div id="symbolBody" class="collapsible-body">
+
+    <h6 class="mb-2">Equity Drawdown</h6>
+    <div style="height:300px;position:relative;margin-bottom:24px;">
+      <canvas id="ddEquityChart"></canvas>
+    </div>
+
+    <h6 class="mb-2">Balance Drawdown</h6>
+    <div style="height:300px;position:relative;">
+      <canvas id="ddBalanceChart"></canvas>
+    </div>
+
+    <div id="ddSummary" class="mt-3"></div>
+  </section>
+</div><!-- block-drawdown 完 -->
+
+<!-- RAW + Pivot（同層，唔喺 drawdown 入面） -->
+<div class="analysis-block" id="block-rawpivot">
+  <div class="panel">
+    <h2 class="panel-title">RAW Data & Pivot</h2>
+    <div class="mb-2 d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-primary" id="btnShowRaw">RAW Data</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-pivot="amount">Pivot: Amount</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-pivot="symbol">Pivot: Symbol</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-pivot="count">Pivot: Count</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-pivot="gl">Pivot: Count Gain/Loss</button>
+    </div>
+    <div id="pivotArea" class="table-responsive mb-3"></div>
+    <div id="rawArea" class="table-responsive" style="display:none;"></div>
+  </div>
+</div>
+
+<div class="analysis-block" id="block-swot">
+  <section class="panel">
+    <h2 class="panel-title">SWOT</h2>
+    <p class="text-muted mb-0">呢版未有 SWOT。SWOT 要另外接策略同數據，唔係 CSV 直接計到。</p>
+  </section>
+</div>
+</div><!-- analysisArea -->
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+
+function loadThaStats() {}
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>')
+    .replace(/"/g, '"');
+}
+
+let lastResult = null;
+window.profitBySymbolMode = false;
+
+function renderAccountBars(result) {
+  const box = document.getElementById('accountBarsBody');
+  if (!box || !result) return;
+
+  const equity = result.finalBalance || 0;
+  const profit = result.totalProfit || 0;
+  const initial = result.initial_balance || 0;
+  const dep = result.subDeposits || 0;
+  const wit = Math.abs(result.subWithdrawals || 0);
+  const maxAbs = Math.max(Math.abs(equity), Math.abs(profit), Math.abs(initial), dep, wit, 1);
+
+  const bar = (val, color, segs) => {
+    if (segs && segs.length) {
+      const parts = segs.map(s => {
+        const flex = Math.max(0.01, Math.abs(Number(s.v) || 0));
+        return `<div class="acct-bar-seg" style="flex:${flex} 0 0;min-width:3px;background:${s.color};" title="${s.label}: ${Number(s.v).toFixed(2)}"></div>`;
+      }).join('');
+      return `<div class="acct-bar-track">${parts}</div>`;
+    }
+    const pct = Math.min(100, Math.abs(val) / maxAbs * 100);
+    return `<div class="acct-bar-track"><div class="acct-bar-fill" style="width:${pct}%;background:${color};"></div></div>`;
+  };
+
+  let profitBar;
+  let legendHtml = '';
+  if (window.profitBySymbolMode) {
+    const colors = ['#0ea5e9','#22c55e','#f59e0b','#a855f7','#ef4444','#14b8a6','#6366f1','#f97316'];
+    const map = {};
+    (result.trades || []).forEach(t => {
+      const sym = t.symbol || 'UNKNOWN';
+      map[sym] = (map[sym] || 0) + (Number(t.profit) || 0);
+    });
+    const segs = Object.entries(map)
+      .map(([sym, v], i) => ({ label: sym, v, color: colors[i % colors.length] }))
+      .filter(s => s.v !== 0)
+      .sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+    profitBar = bar(profit, profit >= 0 ? '#16a34a' : '#dc2626', segs);
+    if (segs.length) {
+      legendHtml = `<div class="small mt-1 mb-2" style="line-height:1.6;">
+        ${segs.map(s =>
+          `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;">
+            <span style="width:10px;height:10px;border-radius:2px;background:${s.color};display:inline-block;"></span>
+            ${s.label} <span class="${s.v>=0?'pos':'neg'}">${s.v>=0?'+':''}${s.v.toFixed(0)}</span>
+          </span>`
+        ).join('')}
+      </div>`;
+    }
+  } else {
+    profitBar = bar(profit, profit >= 0 ? '#16a34a' : '#dc2626');
+  }
+
+  const fmt = (n) => (n >= 0 ? '' : '-') + Math.abs(n).toFixed(2);
+  box.innerHTML = `
+    <div class="acct-row"><span class="acct-label">Equity</span>
+      <span class="acct-val">${fmt(equity)} USD</span>${bar(equity, '#0ea5e9')}</div>
+    <div class="acct-row"><span class="acct-label">Profit</span>
+      <span class="acct-val ${profit>=0?'pos':'neg'}">${profit>=0?'+':''}${fmt(profit)} USD</span>${profitBar}</div>
+    ${legendHtml}
+    <div class="acct-row"><span class="acct-label">Initial Deposit</span>
+      <span class="acct-val">${fmt(initial)} USD</span>${bar(initial, '#64748b')}</div>
+    <div class="acct-row"><span class="acct-label">Sub Deposits <span class="btn-bal-plus" data-bal-filter="deposit" title="詳細">➕</span></span>
+      <span class="acct-val text-primary">+${fmt(dep)} USD</span>${bar(dep, '#3b82f6')}</div>
+    <div class="acct-row"><span class="acct-label">Withdrawals <span class="btn-bal-plus" data-bal-filter="withdraw" title="詳細">➕</span></span>
+      <span class="acct-val" style="color:#16a34a;">${fmt(wit)} USD</span>${bar(wit, '#16a34a')}</div>
+  `;
+}
+
+let currentMfeMaeMode = 'MFE';
+let currentHoldingMode = 'hours';
+let selectedSymbols = new Set();
+let selectedDdSymbols = new Set(); 
+let cumMode = 'all'; 
+let selectedCumSymbols = new Set();
+
+// ===== Date Range & Monthly Growth =====
+let allTrades = [];          // 儲存原始全部 trades
+let filteredTrades = [];     // 目前日期範圍過濾後嘅 trades
+let dateRange = { start: null, end: null };
+let monthlyMode = 'amount';  // 'amount' | 'percent'
+
+function getProfitColor(value) {
+  if (value === 0 || value === null || value === undefined) return '';
+  const abs = Math.abs(value);
+  let level = 1;
+  if (abs > 100) level = 4;
+  else if (abs > 50) level = 3;
+  else if (abs > 20) level = 2;
+
+  if (value > 0) {
+    const blues = ['#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8'];
+    return `background-color:${blues[level-1]};color:#111;`;
+  } else {
+    const reds = ['#fee2e2', '#fca5a5', '#ef4444', '#b91c1c'];
+    return `background-color:${reds[level-1]};color:#111;`;
+  }
+}
+function parseYourCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return null;
+
+  let headerIndex = 0;
+  for (let i = 0; i < Math.min(15, lines.length); i++) {
+    const lower = lines[i].toLowerCase();
+    if (lower.includes('open time') && lower.includes('net profit')) {
+      headerIndex = i;
+      break;
+    }
+  }
+
+  const headers = lines[headerIndex].split(',').map(h => h.trim().toLowerCase());
+  const getIdx = (name) => headers.indexOf(name);
+
+  const openTimeIdx = getIdx('open time');
+  const typeIdx = getIdx('type');
+  const lotsIdx = getIdx('lots');
+  const symbolIdx = getIdx('symbol');
+  const openPriceIdx = getIdx('open price');
+  const closeTimeIdx = getIdx('close time');
+  const closePriceIdx = getIdx('close price');
+  const commissionIdx = getIdx('commission');
+  const swapIdx = getIdx('swap');
+  const netPipsIdx = getIdx('net pips');
+  const netProfitIdx = getIdx('net profit');
+  const maxProfitIdx = getIdx('max profit');
+  const maxPipsIdx = getIdx('max pips');
+  const maxLossIdx = getIdx('max loss');
+  const maxLossPipsIdx = getIdx('max loss pips');
+  const magicIdx = getIdx('magic number');
+  const commentIdx = getIdx('comment');
+  const holdingIdx = getIdx('holding time (hours)');
+  const holdingStrIdx = getIdx('holding time');
+
+  if (netProfitIdx === -1) return null;
+
+  const allRows = [];
+  const trades = [];
+  const balanceRows = [];
+
+  for (let i = headerIndex + 1; i < lines.length; i++) {
+    const cols = lines[i].split(',').map(c => c.trim());
+    if (cols.length < 8) continue;
+
+    const type = (cols[typeIdx] || '').toLowerCase();
+    const profit = parseFloat(cols[netProfitIdx] || 0);
+    if (isNaN(profit)) continue;
+
+    const openTimeStr = cols[openTimeIdx] || '';
+    let openTime = null;
+    if (openTimeStr) {
+      const parts = openTimeStr.split(' ');
+      const dmy = parts[0].split('/');
+      if (dmy.length === 3) {
+        openTime = new Date(`${dmy[2]}-${dmy[1]}-${dmy[0]}T${parts[1] || '00:00:00'}`);
+      }
+    }
+
+    const row = {
+      openTimeStr,
+      openTime,
+      type,
+      profit,
+      comment: cols[commentIdx] || ''
+    };
+
+    allRows.push(row);
+
+    if (type === 'balance' || type === 'credit') {
+      balanceRows.push(row);
+    } else if (type === 'buy' || type === 'sell') {
+      trades.push({
+        openTimeStr,
+        closeTimeStr: cols[closeTimeIdx] || openTimeStr,
+        openTime,
+        type,
+        lots: parseFloat(cols[lotsIdx] || 0),
+        symbol: cols[symbolIdx] || 'UNKNOWN',
+        openPrice: parseFloat(cols[openPriceIdx] || 0),
+        closePrice: parseFloat(cols[closePriceIdx] || 0),
+        commission: parseFloat(cols[commissionIdx] || 0),
+        swap: parseFloat(cols[swapIdx] || 0),
+        pips: parseFloat(cols[netPipsIdx] || 0),
+        profit,
+        maxProfit: parseFloat(cols[maxProfitIdx] || 0),
+        maxPips: parseFloat(cols[maxPipsIdx] || 0),
+        maxLoss: parseFloat(cols[maxLossIdx] || 0),
+        maxLossPips: parseFloat(cols[maxLossPipsIdx] || 0),
+        magic: cols[magicIdx] || '',
+        comment: cols[commentIdx] || '',
+        holdingHours: parseFloat(cols[holdingIdx] || 0),
+        holdingStr: cols[holdingStrIdx] || ''
+      });
+    }
+  }
+
+  if (trades.length === 0) return null;
+
+  trades.sort((a, b) => (a.openTime || 0) - (b.openTime || 0));
+  balanceRows.sort((a, b) => (a.openTime || 0) - (b.openTime || 0));
+
+  // ===== 計算 Initial Deposit + Sub Deposits / Withdrawals =====
+  const firstTradeTime = trades[0].openTime;
+  let initial_balance = 0;
+  let subDeposits = 0;
+  let subWithdrawals = 0;
+  const balanceDetails = [];
+
+  balanceRows.forEach(b => {
+    const isBeforeFirstTrade = !firstTradeTime || !b.openTime || b.openTime < firstTradeTime;
+    const amount = b.profit;
+
+    if (isBeforeFirstTrade) {
+      initial_balance += amount;
+      balanceDetails.push({
+        date: b.openTimeStr,
+        type: 'Initial Deposit',
+        amount: amount,
+        isInitial: true
+      });
+    } else {
+      if (amount >= 0) {
+        subDeposits += amount;
+        balanceDetails.push({
+          date: b.openTimeStr,
+          type: 'Deposit',
+          amount: amount,
+          isInitial: false
+        });
+      } else {
+        subWithdrawals += amount; // 已經係負數
+        balanceDetails.push({
+          date: b.openTimeStr,
+          type: 'Withdrawal',
+          amount: amount,
+          isInitial: false
+        });
+      }
+    }
+  });
+
+  // 如果完全冇 balance 記錄，用預設
+  if (balanceRows.length === 0) {
+    initial_balance = 10000;
+  }
+
+  // 計算最後 Balance
+  const totalProfit = trades.reduce((a, b) => a + b.profit, 0);
+  const finalBalance = initial_balance + subDeposits + subWithdrawals + totalProfit;
+
+  // ===== 原本其他計算 =====
+  const bySymbol = {};
+  trades.forEach(t => {
+    if (!bySymbol[t.symbol]) {
+      bySymbol[t.symbol] = {
+  deals: 0, total_profit: 0, buy_deals: 0, sell_deals: 0,
+  buy_profit: 0, sell_profit: 0, buy_mdd: 0, sell_mdd: 0
+};
+    }
+    bySymbol[t.symbol].deals++;
+    bySymbol[t.symbol].total_profit += t.profit;
+    if (t.type === 'buy') {
+  bySymbol[t.symbol].buy_deals++;
+  bySymbol[t.symbol].buy_profit += t.profit;
+} else if (t.type === 'sell') {
+  bySymbol[t.symbol].sell_deals++;
+  bySymbol[t.symbol].sell_profit += t.profit;
+}
+  });
+
+  let equity = initial_balance;
+  let peak = initial_balance;
+  let max_dd_money = 0;
+  let max_dd_pct = 0;
+  const equityCurve = [];
+  const equityLabels = [];
+
+  trades.forEach((t, idx) => {
+    equity += t.profit;
+    if (equity > peak) peak = equity;
+    const dd = peak - equity;
+    if (dd > max_dd_money) max_dd_money = dd;
+    if (peak > 0) max_dd_pct = Math.max(max_dd_pct, (dd / peak) * 100);
+    equityCurve.push(equity - initial_balance);
+    equityLabels.push(idx + 1);
+  });
+
+  const totalTrades = trades.length;
+  const winTrades = trades.filter(t => t.profit > 0).length;
+  const lossTrades = totalTrades - winTrades;
+  const winRate = totalTrades > 0 ? (winTrades / totalTrades * 100) : 0;
+  const avgWin = winTrades > 0 ? trades.filter(t => t.profit > 0).reduce((a, b) => a + b.profit, 0) / winTrades : 0;
+  const avgLoss = lossTrades > 0 ? trades.filter(t => t.profit < 0).reduce((a, b) => a + b.profit, 0) / lossTrades : 0;
+  const maxWin = Math.max(...trades.map(t => t.profit), 0);
+  const maxLoss = Math.min(...trades.map(t => t.profit), 0);
+
+  return {
+    trades,
+    totalTrades,
+    winTrades,
+    lossTrades,
+    winRate,
+    totalProfit,
+    avgWin,
+    avgLoss,
+    maxWin,
+    maxLoss,
+    max_dd_pct,
+    max_dd_money,
+    equityCurve,
+    equityLabels,
+    bySymbol,
+    initial_balance,
+    subDeposits,
+    subWithdrawals,
+    finalBalance,
+    balanceDetails
+  };
+}
+
+    // ===== AlgoForest Signal ID 載入（經 Apps Script）=====
+  // ↓↓↓ 改成你部署後嘅 Web App URL ↓↓↓
+  const ALGO_CSV_PROXY = 'https://script.google.com/macros/s/AKfycbxles50W_GmxZ6uizMYae4SdnjobxRYWP4xJgtfrbgMyEfFR2pLySSE3D4QBraKFWNG9w/exec';
+
+  window.thaLoadedCsvText = null;   // 由 Signal ID 載入嘅 CSV 文字
+  window.thaLoadedCsvName = null;
+  window.thaSignalId = null;
+  window.thaSetFiles = [];          // File 物件陣列，Save 時再用
+
+  function parseSignalIdInput(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const m = s.match(/signals\/(\d+)/i) || s.match(/(\d{3,})/);
+    return m ? m[1] : '';
+  }
+
+  /** 用 CSV 文字跑同一套分析（唔經 file input） */
+  function analyzeCsvText(text, displayName) {
+    const status = document.getElementById('tha-status');
+    if (status) status.innerHTML = `<span class="text-primary">正在解析：${displayName || 'CSV'} ...</span>`;
+    try {
+      // 清 BOM
+      if (text && text.charCodeAt(0) === 0xfeff) text = text.substring(1);
+      const result = parseYourCSV(text);
+      if (!result) {
+        if (status) status.innerHTML = '<span class="text-danger">解析失敗：格式唔正確</span>';
+        return;
+      }
+      // 假裝有檔名畀後面基本資料用
+      window.thaLoadedCsvText = text;
+      window.thaLoadedCsvName = displayName || 'signal.csv';
+
+      // 重用 handleAnalyze 入面 reader.onload 邏輯：直接 call 同一結果處理
+      // 若你原本 onload 好長，最穩係觸發一個虛擬流程——下面用 processThaResult
+            processThaResult(result, displayName);
+    } catch (err) {
+      if (status) status.innerHTML = `<span class="text-danger">解析出錯：${err.message}</span>`;
+      console.error(err);
+    }
+  }
+
+  async function loadCsvFromSignalId() {
+    const status = document.getElementById('tha-status');
+    const id = parseSignalIdInput(document.getElementById('signalIdInput')?.value);
+    if (!id) {
+      if (status) status.innerHTML = '<span class="text-danger">請輸入 Signal ID 或 AlgoForest 連結</span>';
+      return;
+    }
+    if (!ALGO_CSV_PROXY || ALGO_CSV_PROXY.indexOf('XXXX') !== -1) {
+      if (status) status.innerHTML = '<span class="text-danger">請先設定 ALGO_CSV_PROXY（Apps Script URL）</span>';
+      return;
+    }
+    const btn = document.getElementById('btnLoadSignalId');
+    try {
+      if (btn) { btn.disabled = true; btn.textContent = '載入中…'; }
+      if (status) status.innerHTML = `<span class="text-primary">正在由 AlgoForest 載入 ${id} …</span>`;
+      const url = ALGO_CSV_PROXY + '?signalId=' + encodeURIComponent(id);
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '載入失敗');
+      window.thaSignalId = id;
+      window.thaLoadedCsvName = data.filename || ('algo-forest-signals-page-' + id + '.csv');
+      window.thaLoadedCsvText = data.csv;
+      // 清掉本地 file，避免混淆
+      const fi = document.getElementById('csvFile');
+      if (fi) fi.value = '';
+      analyzeCsvText(data.csv, window.thaLoadedCsvName);
+    } catch (err) {
+      if (status) status.innerHTML = `<span class="text-danger">載入失敗：${err.message}</span>`;
+      console.error(err);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '載入'; }
+    }
+  }
+
+  document.getElementById('btnLoadSignalId')?.addEventListener('click', loadCsvFromSignalId);
+  document.getElementById('setFiles')?.addEventListener('change', (e) => {
+    window.thaSetFiles = Array.from(e.target.files || []);
+    const status = document.getElementById('tha-status');
+    if (status && window.thaSetFiles.length) {
+      status.innerHTML = `<span class="text-muted">已選 ${window.thaSetFiles.length} 個 SET 檔（Save 時一併處理）</span>`;
+    }
+  });
+  
+  // ==================== 分析主函數 ====================
+    async function processThaResult(result, displayName) {
+    const status = document.getElementById('tha-status');
+    if (!result || !result.trades || !result.trades.length) {
+      if (status) status.innerHTML = '<span class="text-danger">未能解析到有效交易</span>';
+      return;
+    }
+
+    lastResult = result;
+    window.lastResult = result;
+
+    allTrades = result.trades || [];
+    filteredTrades = [...allTrades];
+    initDateRangeSlider(allTrades);
+    renderThaMonthlyGrowth(filteredTrades);
+
+    renderMfeMae(result);
+    renderOverviewCharts(result);
+    renderHeatmap(result);
+    renderDrawdown(result);
+    renderOverviewCharts(result);
+
+    document.getElementById('analysisArea').style.display = 'block';
+    applyThaAnalysisMenu(await eaAnalysisByName(document.getElementById('eaSelect')?.value || ''));
+    if (status) status.innerHTML = `<span class="text-success">✅ 成功解析 ${result.totalTrades} 筆交易</span>`;
+    if (typeof fillGroupVisibilityBox === 'function') {
+    fillGroupVisibilityBox('shlVisBox', 'shlVis');
+    }
+      
+    try {
+      await db.collection('stats').doc('tha').set({
+        analyzeCount: firebase.firestore.FieldValue.increment(1),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+      loadThaStats();
+    } catch (e) {
+      console.warn('THA counter 更新失敗', e);
+    }
+
+    const tradesArr = result.trades || [];
+    const buyTrades = tradesArr.filter(t => t.type === 'buy');
+    const sellTrades = tradesArr.filter(t => t.type === 'sell');
+    const total = tradesArr.length || 1;
+    const initial = result.initial_balance || 10000;
+    const totalProfit = result.totalProfit || 0;
+
+    document.getElementById('stat-trades').textContent = result.totalTrades;
+    document.getElementById('stat-buy').textContent = buyTrades.length;
+    document.getElementById('stat-buy-pct').textContent = ((buyTrades.length / total) * 100).toFixed(1) + '%';
+    document.getElementById('stat-sell').textContent = sellTrades.length;
+    document.getElementById('stat-sell-pct').textContent = ((sellTrades.length / total) * 100).toFixed(1) + '%';
+    document.getElementById('stat-winrate').textContent = result.winRate.toFixed(1) + '%';
+    const buyWins = buyTrades.filter(t => t.profit > 0).length;
+    const sellWins = sellTrades.filter(t => t.profit > 0).length;
+    const buyWR = buyTrades.length ? (buyWins / buyTrades.length * 100) : 0;
+    const sellWR = sellTrades.length ? (sellWins / sellTrades.length * 100) : 0;
+    document.getElementById('stat-buy-winrate').textContent = buyWR.toFixed(1) + '%';
+    document.getElementById('stat-sell-winrate').textContent = sellWR.toFixed(1) + '%';
+
+    const pct = initial > 0 ? (totalProfit / initial) * 100 : 0;
+    const profitEl = document.getElementById('stat-profit');
+    if (profitEl) {
+      profitEl.textContent =
+        (totalProfit >= 0 ? '+$' : '-$') +
+        Math.abs(totalProfit).toFixed(2) +
+        ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
+      profitEl.className = 'fs-3 fw-bold ' + (totalProfit >= 0 ? 'pos' : 'neg');
+    }
+
+    const ddEl = document.getElementById('stat-dd');
+    if (ddEl) {
+      ddEl.textContent =
+        (result.max_dd_pct != null ? result.max_dd_pct.toFixed(2) + '%' : '—') +
+        (result.max_dd_money != null ? ' ($' + Math.abs(result.max_dd_money).toFixed(2) + ')' : '');
+    }
+
+    // ===== 基本資料 =====
+    const fileName = document.getElementById('csvFile').files[0]?.name || window.thaLoadedCsvName || displayName || '-';
+    document.getElementById('info-csv').textContent = fileName;
+    const firstTrade = result.trades[0];
+    document.getElementById('info-startdate').textContent = firstTrade?.openTimeStr || '-';
+    document.getElementById('info-initial').textContent = '$' + (result.initial_balance || 0).toFixed(2);
+    const dep = result.subDeposits || 0;
+    const wit = result.subWithdrawals || 0;
+    document.getElementById('info-deposit').textContent =
+      (dep !== 0 || wit !== 0) ? ('+' + dep.toFixed(2) + ' / ' + wit.toFixed(2)) : '-';
+    document.getElementById('info-balance').textContent = '$' + (result.finalBalance || 0).toFixed(2);
+
+    let signalId = window.thaSignalId || null;
+    const match = fileName.match(/(?:forex-forest|algo-forest)-signals-page-(\d+)/i);
+    if (match) signalId = match[1];
+    if (signalId) {
+      const url = `https://algoforest.com/signals/${signalId}`;
+      document.getElementById('info-signalurl').innerHTML = `<a href="${url}" target="_blank">${url}</a>`;
+    } else {
+      document.getElementById('info-signalurl').textContent = '-';
+    }
+    window.currentBalanceDetails = result.balanceDetails || [];
+    if (typeof renderAccountBars === 'function') renderAccountBars(result);
+
+    renderDistribution(result.bySymbol, result);
+    renderSymbolMartingale(result);
+  }
+
+  function handleAnalyze() {
+    const status = document.getElementById('tha-status');
+    const file = document.getElementById('csvFile').files[0];
+
+    // 已用 Signal ID 載入、無新選檔 → 用記憶體 CSV
+    if (!file && window.thaLoadedCsvText) {
+      analyzeCsvText(window.thaLoadedCsvText, window.thaLoadedCsvName);
+      return;
+    }
+    if (!file) {
+      if (status) status.innerHTML = '<span class="text-danger">請先選擇 CSV 或用 Signal ID 載入</span>';
+      return;
+    }
+
+    status.innerHTML = `<span class="text-primary">正在解析：${file.name} ...</span>`;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        let text = e.target.result;
+        if (text && text.charCodeAt(0) === 0xfeff) text = text.substring(1);
+        const result = parseYourCSV(text);
+        if (!result || !result.trades.length) {
+          status.innerHTML = '<span class="text-danger">未能解析到有效交易</span>';
+          return;
+        }
+        window.thaLoadedCsvText = text;
+        window.thaLoadedCsvName = file.name;
+        window.thaSignalId = parseSignalIdInput(file.name) || window.thaSignalId;
+        await processThaResult(result, file.name);
+      } catch (err) {
+        console.error(err);
+        status.innerHTML = '<span class="text-danger">解析出錯：' + err.message + '</span>';
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ==================== Distribution ====================
+function renderDistribution(bySymbol, result) {
+  const container = document.getElementById('distributionArea');
+  if (!container || !bySymbol) {
+    if (container) container.innerHTML = '<div class="text-muted">無 Symbol 資料</div>';
+    return;
+  }
+
+  // 詳細計算
+  const detailed = {};
+  result.trades.forEach(t => {
+    if (!detailed[t.symbol]) {
+      detailed[t.symbol] = {
+        deals: 0, buy_deals: 0, sell_deals: 0,
+        profit: 0, buy_profit: 0, sell_profit: 0,
+        pips: 0, buy_pips: 0, sell_pips: 0,
+        swap: 0, buy_swap: 0, sell_swap: 0
+      };
+    }
+    const d = detailed[t.symbol];
+    d.deals++;
+    d.profit += t.profit;
+    d.pips += t.pips;
+    d.swap += t.swap;
+    if (t.type === 'buy') {
+      d.buy_deals++;
+      d.buy_profit += t.profit;
+      d.buy_pips += t.pips;
+      d.buy_swap += t.swap;
+    } else {
+      d.sell_deals++;
+      d.sell_profit += t.profit;
+      d.sell_pips += t.pips;
+      d.sell_swap += t.swap;
+    }
+  });
+
+  const sorted = Object.entries(detailed).sort((a, b) => b[1].deals - a[1].deals);
+
+  // 最大值
+  let maxDeals = 1, maxProfit = 1, maxPips = 1, maxSwap = 1;
+  let maxBuyDeals = 1, maxSellDeals = 1;
+  let maxBuyProfit = 1, maxSellProfit = 1;
+  let maxBuyPips = 1, maxSellPips = 1;
+  let maxBuySwap = 1, maxSellSwap = 1;
+
+  sorted.forEach(([_, d]) => {
+    maxDeals = Math.max(maxDeals, d.deals);
+    maxProfit = Math.max(maxProfit, Math.abs(d.profit));
+    maxPips = Math.max(maxPips, Math.abs(d.pips));
+    maxSwap = Math.max(maxSwap, Math.abs(d.swap));
+    maxBuyDeals = Math.max(maxBuyDeals, d.buy_deals);
+    maxSellDeals = Math.max(maxSellDeals, d.sell_deals);
+    maxBuyProfit = Math.max(maxBuyProfit, Math.abs(d.buy_profit));
+    maxSellProfit = Math.max(maxSellProfit, Math.abs(d.sell_profit));
+    maxBuyPips = Math.max(maxBuyPips, Math.abs(d.buy_pips));
+    maxSellPips = Math.max(maxSellPips, Math.abs(d.sell_pips));
+    maxBuySwap = Math.max(maxBuySwap, Math.abs(d.buy_swap));
+    maxSellSwap = Math.max(maxSellSwap, Math.abs(d.sell_swap));
+  });
+
+  function leftBar(val, max, color) {
+    const pct = Math.max(2, (Math.abs(val) / max * 100));
+    return `<div style="height:18px;background:${color};width:${pct}%;border-radius:3px;" title="${val}"></div>`;
+  }
+
+  function diverging(buyVal, sellVal, maxBuy, maxSell, buyColor, sellColor) {
+    const buyPct = Math.min(48, (Math.abs(buyVal) / maxBuy * 48));
+    const sellPct = Math.min(48, (Math.abs(sellVal) / maxSell * 48));
+    return `
+      <div style="display:flex;height:18px;width:100%;">
+        <div style="width:50%;display:flex;justify-content:flex-end;padding-right:1px;">
+          <div style="width:${sellPct}%;height:100%;background:${sellColor};border-radius:3px 0 0 3px;" title="Sell: ${sellVal}"></div>
+        </div>
+        <div style="width:50%;display:flex;justify-content:flex-start;padding-left:1px;">
+          <div style="width:${buyPct}%;height:100%;background:${buyColor};border-radius:0 3px 3px 0;" title="Buy: ${buyVal}"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  let html = `<div style="font-size:0.85rem;">`;
+
+  // ===== Deals =====
+  html += `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;">
       <div>
-        <h3>Symbols</h3>
-        <div id="symbolButtons" class="symbol-buttons"></div>
-      </div>
-
-      <div style="margin-top:10px;">
-        <h3>Symbol 累積 Profit 小圖</h3>
-        <div id="symbolMiniCharts" class="mini-chart-grid"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. Symbol 深入分析 📊 -->
-  <section id="symbolDetailSection" class="panel" style="display:none;">
-    <div class="collapsible-header" data-target="symbolDetailBody">
-      <h2 id="symbolTitle">5. Symbol 深入分析 📊</h2>
-      <span class="collapse-toggle">－</span>
-    </div>
-    <div id="symbolDetailBody" class="collapsible-body">
-
-      <!-- 上：Symbol 指標 + EA + Switches -->
-      <div class="symbol-summary-grid">
-        <div class="symbol-summary-main">
-          <h3>Symbol 指標</h3>
-          <div id="symbolStats"></div>
-        </div>
-        <div class="symbol-summary-ea">
-          <span id="eaTag" class="ea-tag">EA</span>
-          <div id="eaCenterAnalysis"></div>
-        </div>
-        <div class="symbol-summary-switches">
-          <span class="switch-text-left">All</span>
-          <label class="switch" id="cumSwitchWrapper" style="display:none;">
-            <input type="checkbox" id="cumSwitch" />
-            <span class="slider"></span>
-          </label>
-          <span class="switch-text-right">Separate</span>
-        </div>
-      </div>
-
-      <!-- 下：圖表 layout -->
-      <div class="symbol-charts-layout">
-        <div class="symbol-charts-left">
-          <div class="chart-title-row">
-            <h3 class="chart-title">Cumulative Profit</h3>
-          </div>
-          <canvas id="symbolCumulativeChart"></canvas>
-        </div>
-
-        <div class="symbol-charts-right">
-          <div class="symbol-charts-row">
-            <div class="chart-box">
-              <h3 class="chart-title">Weekday Profit</h3>
-              <canvas id="symbolWeekdayProfitChart"></canvas>
+        <div style="font-weight:600;margin-bottom:8px;color:#64748b;">Deals</div>
+        ${sorted.map(([sym, d]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="width:70px;">${sym}</div>
+            <div style="flex:1;background:#f1f5f9;border-radius:3px;height:18px;">
+              ${leftBar(d.deals, maxDeals, '#93c5fd')}
             </div>
-            <div class="chart-box">
-              <h3 class="chart-title">Weekday Trades</h3>
-              <canvas id="symbolWeekdayCountChart"></canvas>
+            <div style="width:40px;text-align:right;">${d.deals}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;color:#64748b;">
+          <span>Sell</span><span>Buy</span>
+        </div>
+        ${sorted.map(([sym, d]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="width:70px;">${sym}</div>
+            <div style="flex:1;">
+              ${diverging(d.buy_deals, d.sell_deals, maxBuyDeals, maxSellDeals, '#86efac', '#fdba74')}
             </div>
           </div>
-          <div class="symbol-charts-row">
-            <div class="chart-box">
-              <h3 class="chart-title">Hourly Profit</h3>
-              <canvas id="symbolHourlyProfitChart"></canvas>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  // ===== Net Profit USD =====
+  html += `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;">
+      <div>
+        <div style="font-weight:600;margin-bottom:8px;color:#64748b;">Net Profit, USD</div>
+        ${sorted.map(([sym, d]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="width:70px;">${sym}</div>
+            <div style="flex:1;background:#f1f5f9;border-radius:3px;height:18px;">
+              ${leftBar(d.profit, maxProfit, d.profit >= 0 ? '#86efac' : '#fca5a5')}
             </div>
-            <div class="chart-box">
-              <h3 class="chart-title">Hourly Trades</h3>
-              <canvas id="symbolHourlyCountChart"></canvas>
+            <div style="width:60px;text-align:right;${d.profit>=0?'color:#16a34a':'color:#dc2626'}">${d.profit.toFixed(0)}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;color:#64748b;">
+          <span>Loss, USD</span><span>Profit, USD</span>
+        </div>
+        ${sorted.map(([sym, d]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="width:70px;">${sym}</div>
+            <div style="flex:1;">
+              ${diverging(d.buy_profit, d.sell_profit, maxBuyProfit, maxSellProfit, '#86efac', '#fca5a5')}
             </div>
           </div>
-        </div>
+        `).join('')}
       </div>
     </div>
-  </section>
+  `;
 
-      <!-- 4a. MAE/MFE Analytics Section -->
-      <section id="maeSection" class="panel" style="display:none">
-              <div class="collapsible-header" data-target="maeBody">
-                        <h2>4a. MAE/MFE Analytics</h2>
-                        <span class="collapse-toggle">-</span>
-                      </div>
-              <div id="maeBody" class="collapsible-body">
-                        <div id="maeCharts"></div>
-                      </div>
-            </section>
-
-      <!-- 4b. Drawdown Analytics Section -->
-      <section id="drawdownSection" class="panel" style="display:none">
-              <div class="collapsible-header" data-target="drawdownBody">
-                        <h2>4b. Drawdown Analytics</h2>
-                        <span class="collapse-toggle">-</span>
-                      </div>
-              <div id="drawdownBody" class="collapsible-body">
-                        <div id="drawdownCharts"></div>
-                      </div>
-            </section>
-
-  <!-- 6. 馬丁層數分析 -->
-  <section id="martinSection" class="panel" style="display:none;">
-    <div class="collapsible-header" data-target="martinBody">
-      <h2>6. 馬丁層數分析</h2>
-      <span class="collapse-toggle">－</span>
-    </div>
-    <div id="martinBody" class="collapsible-body">
-      <div id="martinTables"></div>
-    </div>
-  </section>
-
-  <!-- 7. SWOT 分析 -->
-  <section id="swotSection" class="panel" style="display:none;">
-    <div class="collapsible-header" data-target="swotBody">
-      <h2>7. EA SWOT 分析</h2>
-      <span class="collapse-toggle">－</span>
-    </div>
-    <div id="swotBody" class="collapsible-body">
-      <div class="swot-layout">
-        <div id="swotST" class="swot-cell swot-st"></div>
-        <div id="swotS" class="swot-cell swot-s"></div>
-        <div id="swotSW" class="swot-cell swot-sw"></div>
-
-        <div id="swotT" class="swot-cell swot-t"></div>
-        <div class="swot-center">
-          <div id="eaCenterAnalysis" class="swot-center-text"></div>
+  // ===== Net Profit Pips =====
+  html += `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;">
+      <div>
+        <div style="font-weight:600;margin-bottom:8px;color:#64748b;">Net Profit, Pips</div>
+        ${sorted.map(([sym, d]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="width:70px;">${sym}</div>
+            <div style="flex:1;background:#f1f5f9;border-radius:3px;height:18px;">
+              ${leftBar(d.pips, maxPips, d.pips >= 0 ? '#86efac' : '#fca5a5')}
+            </div>
+            <div style="width:60px;text-align:right;${d.pips>=0?'color:#16a34a':'color:#dc2626'}">${d.pips.toFixed(0)}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;color:#64748b;">
+          <span>Loss, Pips</span><span>Profit, Pips</span>
         </div>
-        <div id="swotW" class="swot-cell swot-w"></div>
-
-        <div id="swotOT" class="swot-cell swot-ot"></div>
-        <div id="swotO" class="swot-cell swot-o"></div>
-        <div id="swotOW" class="swot-cell swot-ow"></div>
+        ${sorted.map(([sym, d]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="width:70px;">${sym}</div>
+            <div style="flex:1;">
+              ${diverging(d.buy_pips, d.sell_pips, maxBuyPips, maxSellPips, '#86efac', '#fca5a5')}
+            </div>
+          </div>
+        `).join('')}
       </div>
     </div>
-  </section>
+  `;
 
-  <!-- JS -->
-  <script src="ea-rules.js"></script>
-  <script src="trade-analyzer.js"></script>
-</body>
-</html>
+  // ===== Net Swap =====
+  html += `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <div style="font-weight:600;margin-bottom:8px;color:#64748b;">Net Swap, USD</div>
+        ${sorted.map(([sym, d]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="width:70px;">${sym}</div>
+            <div style="flex:1;background:#f1f5f9;border-radius:3px;height:18px;">
+              ${leftBar(d.swap, maxSwap, d.swap >= 0 ? '#93c5fd' : '#fca5a5')}
+            </div>
+            <div style="width:60px;text-align:right;${d.swap>=0?'color:#2563eb':'color:#dc2626'}">${d.swap.toFixed(1)}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;color:#64748b;">
+          <span>Sell Swap</span><span>Buy Swap</span>
+        </div>
+        ${sorted.map(([sym, d]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="width:70px;">${sym}</div>
+            <div style="flex:1;">
+              ${diverging(d.buy_swap, d.sell_swap, maxBuySwap, maxSellSwap, '#86efac', '#fdba74')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+  // ==================== Symbol + 馬丁 ====================
+  function renderSymbolMartingale(result) {
+    if (typeof syncMgToolbarButtons === 'function') syncMgToolbarButtons();
+    const btnContainer = document.getElementById('symbolButtons');
+    const grid = document.getElementById('miniEquityGrid');
+    const content = document.getElementById('martingaleContent');
+    if (!btnContainer || !grid) return;
+
+    if (window.miniCharts) window.miniCharts.forEach(c => c.destroy());
+    window.miniCharts = [];
+    btnContainer.innerHTML = '';
+    grid.innerHTML = '';
+    if (content) content.innerHTML = '<p class="text-muted">點擊上方或小卡查看馬丁層數分析</p>';
+
+    const dim = window.mgFilterDim || 'symbol';
+    const countMap = {};
+    (result.trades || []).forEach(t => {
+      const k = mgKeyOfTrade(t, dim);
+      countMap[k] = (countMap[k] || 0) + 1;
+    });
+    const sorted = Object.entries(countMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 40);
+
+    const selected = window.mgSelected || [];
+    sorted.forEach(([key, deals]) => {
+      const btn = document.createElement('button');
+      const on = selected.includes(String(key));
+      btn.className = 'btn btn-sm me-1 mb-1 ' + (on ? 'btn-primary' : 'btn-outline-primary');
+      btn.textContent = `${key} ${deals}`;
+      btn.onclick = (ev) => { ev.preventDefault(); toggleMgKey(key, result); };
+      btnContainer.appendChild(btn);
+    });
+
+        // 幫手：計 Buy / Sell 各自 Peak→Trough MDD
+    function calcSideStats(list) {
+      let equity = 0, peak = 0, maxDD = 0, profit = 0;
+      const curve = [];
+      (list || []).forEach(t => {
+        const p = Number(t.profit) || 0;
+        profit += p;
+        equity += p;
+        if (equity > peak) peak = equity;
+        maxDD = Math.max(maxDD, peak - equity);
+        curve.push(equity);
+      });
+      const mddPct = peak > 0 ? (maxDD / peak * 100) : 0;
+      return { profit, maxDD, mddPct, curve, deals: (list || []).length };
+    }
+
+    // All Symbols 小卡
+    const allBuy = calcSideStats((result.trades || []).filter(t => t.type === 'buy'));
+    const allSell = calcSideStats((result.trades || []).filter(t => t.type === 'sell'));
+    const allCard = document.createElement('div');
+    allCard.className = 'mini-card';
+    allCard.innerHTML = `
+      <div class="symbol-name">All Symbols <span class="text-muted" style="font-weight:500;font-size:0.78rem;">${(result.trades||[]).length} 單</span></div>
+      <div class="mini-canvas-wrap"><canvas id="mini-all"></canvas></div>
+      <div class="profit-value ${result.totalProfit >= 0 ? 'pos' : 'neg'}">${result.totalProfit >= 0 ? '+' : ''}${Number(result.totalProfit||0).toFixed(0)}</div>
+      <div class="mini-sub">B ${allBuy.profit>=0?'+':''}${allBuy.profit.toFixed(0)} · S ${allSell.profit>=0?'+':''}${allSell.profit.toFixed(0)}</div>
+      <div class="mdd-value">MDD: ${Number(result.max_dd_pct||0).toFixed(1)}%</div>
+      <div class="mini-sub">B MDD ${allBuy.mddPct.toFixed(1)}% · S MDD ${allSell.mddPct.toFixed(1)}%</div>
+    `;
+    allCard.onclick = () => { window.mgSelected = []; showMartingaleDetail('FILTER', result); };
+    grid.appendChild(allCard);
+
+    setTimeout(() => {
+      const canvas = document.getElementById('mini-all');
+      if (canvas) {
+        const chart = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: { labels: result.equityLabels, datasets: [{ data: result.equityCurve, borderColor: '#0ea5e9', borderWidth: 1.5, pointRadius: 0, tension: 0.2 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, 
+                    scales: {
+                          x: { display: false }, 
+                          y: { display: false } 
+                    }
+                   }
+        });
+        window.miniCharts.push(chart);
+      }
+    }, 50);
+
+    // 個別小卡（跟而家篩選維度）
+    sorted.slice(0, 30).forEach(([key]) => {
+      const dimNow = window.mgFilterDim || 'symbol';
+      const symbolTrades = (result.trades || []).filter(t => mgKeyOfTrade(t, dimNow) === key);
+      const allS = calcSideStats(symbolTrades);
+      const buyS = calcSideStats(symbolTrades.filter(t => t.type === 'buy'));
+      const sellS = calcSideStats(symbolTrades.filter(t => t.type === 'sell'));
+
+      const card = document.createElement('div');
+      card.className = 'mini-card';
+      const safeId = 'mini-' + String(key).replace(/[^a-zA-Z0-9]/g, '_');
+      card.innerHTML = `
+        <div class="symbol-name">${key} <span class="text-muted" style="font-weight:500;font-size:0.78rem;">${allS.deals} 單</span></div>
+        <div class="mini-canvas-wrap"><canvas id="${safeId}"></canvas></div>
+        <div class="profit-value ${allS.profit >= 0 ? 'pos' : 'neg'}">${allS.profit >= 0 ? '+' : ''}${allS.profit.toFixed(0)}</div>
+        <div class="mini-sub">B ${buyS.profit>=0?'+':''}${buyS.profit.toFixed(0)} · S ${sellS.profit>=0?'+':''}${sellS.profit.toFixed(0)}</div>
+        <div class="mdd-value">MDD: ${allS.mddPct.toFixed(1)}% ($${allS.maxDD.toFixed(0)})</div>
+        <div class="mini-sub">B MDD ${buyS.mddPct.toFixed(1)}% · S MDD ${sellS.mddPct.toFixed(1)}%</div>
+      `;
+      card.onclick = () => {
+        window.mgFilterDim = dimNow;
+        window.mgSelected = [String(key)];
+        showMartingaleDetail('FILTER', result);
+      };
+      grid.appendChild(card);
+
+      setTimeout(() => {
+        const canvas = document.getElementById(safeId);
+        if (!canvas) return;
+        const chart = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: { labels: allS.curve.map((_, i) => i), datasets: [{ data: allS.curve, borderColor: '#16a34a', borderWidth: 1.5, pointRadius: 0, tension: 0.2 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } }
+        });
+        window.miniCharts.push(chart);
+      }, 60);
+    });
+  }
+
+// ===== 馬丁 M1：CloseTime 分組 + 手數非遞減 + 真實層勝率 =====
+const MARTIN_CLOSE_WINDOW_MS = 120 * 1000; // 2 分鐘
+
+function parseTradeCloseTime(t) {
+  if (t.closeTime instanceof Date && !isNaN(t.closeTime)) return t.closeTime;
+  const str = t.closeTimeStr || t.openTimeStr || '';
+  if (!str) return t.openTime || null;
+  const parts = str.split(' ');
+  const dmy = (parts[0] || '').split('/');
+  if (dmy.length === 3) {
+    const d = new Date(`${dmy[2]}-${dmy[1]}-${dmy[0]}T${parts[1] || '00:00:00'}`);
+    if (!isNaN(d)) return d;
+  }
+  return t.openTime || null;
+}
+
+/** 將 trades 切成「一組馬丁」 */
+function groupMartingaleSets(trades) {
+  if (!trades || !trades.length) return [];
+
+  const byComment = {};
+  trades.forEach(t => {
+    const key = (t.comment || '').trim() || '__empty__';
+    if (!byComment[key]) byComment[key] = [];
+    byComment[key].push(t);
+  });
+
+  const allGroups = [];
+
+  Object.keys(byComment).forEach(key => {
+    const list = byComment[key];
+    const sorted = list.slice().sort((a, b) => {
+      const oa = a.openTime?.getTime?.() || 0;
+      const ob = b.openTime?.getTime?.() || 0;
+      if (oa !== ob) return oa - ob;
+      return (a.lots || 0) - (b.lots || 0);
+    });
+
+    // 1) 先用「平完再開」粗分
+    let raw = [];
+    let current = [];
+    let groupMaxClose = -Infinity;
+
+    sorted.forEach(t => {
+      const ot = t.openTime?.getTime?.();
+      const ct = parseTradeCloseTime(t)?.getTime();
+      const openMs = (ot != null && !isNaN(ot)) ? ot : 0;
+      const closeMs = (ct != null && !isNaN(ct)) ? ct : openMs;
+
+      if (!current.length) {
+        current = [t];
+        groupMaxClose = closeMs;
+        return;
+      }
+      if (openMs < groupMaxClose) {
+        current.push(t);
+        if (closeMs > groupMaxClose) groupMaxClose = closeMs;
+      } else {
+        raw.push(current);
+        current = [t];
+        groupMaxClose = closeMs;
+      }
+    });
+    if (current.length) raw.push(current);
+
+    // 2) 粗組內：重複單拆成平行多組（EA 重複開單）
+    raw.forEach(g => {
+      splitParallelDuplicateGroups(g).forEach(sg => allGroups.push(sg));
+    });
+  });
+
+  // 3) 每組內按開倉時間編 _martinLayer
+  return allGroups.map(g => {
+    const ordered = g.slice().sort((a, b) => {
+      const oa = a.openTime?.getTime?.() || 0;
+      const ob = b.openTime?.getTime?.() || 0;
+      if (oa !== ob) return oa - ob;
+      return (a.lots || 0) - (b.lots || 0);
+    });
+    ordered.forEach((t, i) => { t._martinLayer = i + 1; });
+    return ordered;
+  });
+}
+
+/** 同一粗組內：base lot 有 N 張 → 拆成 N 條平行馬丁（跟 Lot E 配對） */
+function splitParallelDuplicateGroups(group) {
+  if (!group || group.length <= 1) return [group || []];
+
+  const ordered = group.slice().sort((a, b) => {
+    const oa = a.openTime?.getTime?.() || 0;
+    const ob = b.openTime?.getTime?.() || 0;
+    if (oa !== ob) return oa - ob;
+    return (a.lots || 0) - (b.lots || 0);
+  });
+
+  const minLot = Math.min(...ordered.map(t => Number(t.lots) || 0));
+  const bases = ordered.filter(t => Math.abs((Number(t.lots) || 0) - minLot) < 1e-8);
+
+  // 只有 1 個頭單 → 唔拆
+  if (bases.length <= 1) return [ordered];
+
+  // N 條鏈，每條一個 base
+  const chains = bases.map(b => [b]);
+  const used = new Set(bases);
+
+  ordered.forEach(t => {
+    if (used.has(t)) return;
+    const tLot = Number(t.lots) || 0;
+    const tOpen = t.openTime?.getTime?.() || 0;
+
+    let best = 0;
+    let bestScore = Infinity;
+    for (let i = 0; i < chains.length; i++) {
+      const last = chains[i][chains[i].length - 1];
+      const lastLot = Number(last.lots) || 0;
+      const lastOpen = last.openTime?.getTime?.() || 0;
+      if (tOpen < lastOpen) continue;
+      // 優先接近 Lot E 1.5；其次 lot 遞增
+      const ratio = lastLot > 1e-9 ? tLot / lastLot : 99;
+      const score = Math.abs(ratio - 1.5) + (tLot < lastLot ? 5 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    chains[best].push(t);
+    used.add(t);
+  });
+
+  return chains;
+}
+
+/** 由馬丁組估 Lot E（相鄰層 lot 比中位數；平注≈1；無加倉=null） */
+function estimateLotE(groups) {
+  const ratios = [];
+  (groups || []).forEach(g => {
+    if (!g || g.length < 2) return;
+    const ordered = g.slice().sort((a, b) => {
+      const oa = a.openTime?.getTime?.() || 0;
+      const ob = b.openTime?.getTime?.() || 0;
+      if (oa !== ob) return oa - ob;
+      return (a.lots || 0) - (b.lots || 0);
+    });
+    for (let i = 1; i < ordered.length; i++) {
+      const prev = Number(ordered[i - 1].lots) || 0;
+      const cur = Number(ordered[i].lots) || 0;
+      if (prev > 1e-9 && cur > 1e-9) {
+        ratios.push(cur / prev);
+      }
+    }
+  });
+  if (!ratios.length) return null;
+  ratios.sort((a, b) => a - b);
+  const mid = Math.floor(ratios.length / 2);
+  const med = ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2;
+  return Math.round(med * 100) / 100;
+}
+
+/** 由各組彙總成「第 N 層」統計（真實逐單） */
+function aggregateMartinLayers(groups, mode) {
+  // mode: 'lot' = 按 Lot Size（預設）
+  // mode: 'group' = 按馬丁組內層號（同層合併）
+  mode = mode || 'lot';
+
+  if (mode === 'lot') {
+    const lotMap = {};
+    (groups || []).forEach(g => {
+      (g || []).forEach(t => {
+        const k = Number(t.lots).toFixed(2);
+        if (!lotMap[k]) lotMap[k] = { trades: [], groupIds: new Set() };
+        lotMap[k].trades.push(t);
+        lotMap[k].groupIds.add(g);
+      });
+    });
+    const lotKeys = Object.keys(lotMap).sort((a, b) => Number(a) - Number(b));
+    const layers = lotKeys.map((k, idx) => {
+      const trades = lotMap[k].trades;
+      const sumProfit = trades.reduce((s, t) => s + (t.profit || 0), 0);
+      const sumPips = trades.reduce((s, t) => s + (t.pips || 0), 0);
+      const scored = trades.filter(t => (t.profit || 0) !== 0);
+      const wins = scored.filter(t => t.profit > 0).length;
+      const winRate = scored.length ? (wins / scored.length * 100) : 0;
+      const minWinArr = trades.filter(t => t.profit > 0).map(t => t.profit);
+      return {
+        layerNum: idx + 1,
+        lotsLabel: `${k} (${trades.length})`,
+        lotsBreakdown: [{ lot: k, count: trades.length, trades }],
+        trades,
+        tradeCount: trades.length,
+        sumProfit,
+        sumPips,
+        winRate,
+        minWinProfit: minWinArr.length ? Math.min(...minWinArr) : null,
+        groupCount: lotMap[k].groupIds.size
+      };
+    });
+    return { layers, groupCount: (groups || []).length };
+  }
+
+  // mode === 'group'：按 _martinLayer
+  const layerMap = {};
+  let maxLayer = 0;
+  (groups || []).forEach(g => {
+    const layersInGroup = new Set();
+    (g || []).forEach(t => {
+      const L = t._martinLayer || 1;
+      maxLayer = Math.max(maxLayer, L);
+      if (!layerMap[L]) layerMap[L] = { trades: [], groupIds: new Set() };
+      layerMap[L].trades.push(t);
+      layersInGroup.add(L);
+    });
+    layersInGroup.forEach(L => layerMap[L].groupIds.add(g));
+  });
+
+  const layers = [];
+  for (let L = 1; L <= maxLayer; L++) {
+    const item = layerMap[L];
+    if (!item || !item.trades.length) continue;
+    const trades = item.trades;
+    const sumProfit = trades.reduce((s, t) => s + (t.profit || 0), 0);
+    const sumPips = trades.reduce((s, t) => s + (t.pips || 0), 0);
+    const scored = trades.filter(t => (t.profit || 0) !== 0);
+    const wins = scored.filter(t => t.profit > 0).length;
+    const winRate = scored.length ? (wins / scored.length * 100) : 0;
+
+    const lotCountMap = {};
+    trades.forEach(t => {
+      const k = Number(t.lots).toFixed(2);
+      if (!lotCountMap[k]) lotCountMap[k] = { lot: k, count: 0, trades: [] };
+      lotCountMap[k].count++;
+      lotCountMap[k].trades.push(t);
+    });
+    const lotsBreakdown = Object.keys(lotCountMap)
+      .sort((a, b) => Number(a) - Number(b))
+      .map(k => lotCountMap[k]);
+    const lotsLabel = lotsBreakdown.map(x => `${x.lot} (${x.count})`).join(' / ');
+    const minWinArr = trades.filter(t => t.profit > 0).map(t => t.profit);
+
+    layers.push({
+      layerNum: L,
+      lotsLabel,
+      lotsBreakdown,
+      trades,
+      tradeCount: trades.length,
+      sumProfit,
+      sumPips,
+      winRate,
+      minWinProfit: minWinArr.length ? Math.min(...minWinArr) : null,
+      groupCount: item.groupIds.size
+    });
+  }
+  return { layers, groupCount: (groups || []).length };
+}
+
+window.mgView = window.mgView || 'layers';
+window.mgFilterDim = window.mgFilterDim || 'symbol';
+window.mgSelected = Array.isArray(window.mgSelected) ? window.mgSelected : [];
+window.mgGroupSort = window.mgGroupSort || 'profit';
+window.mgMergeFinish = !!window.mgMergeFinish;
+
+function mgKeyOfTrade(t, dim) {
+  if (dim === 'comment') return String(t.comment || '').trim() || '(空 Comment)';
+  if (dim === 'magic') return String(t.magic != null && t.magic !== '' ? t.magic : '0');
+  return String(t.symbol || '').trim() || '(無 Symbol)';
+}
+
+function getMgFilteredTrades(result) {
+  const all = (result && result.trades) || [];
+  const dim = window.mgFilterDim || 'symbol';
+  const sel = window.mgSelected || [];
+  if (!sel.length) return all.slice();
+  const set = new Set(sel.map(String));
+  return all.filter(t => set.has(mgKeyOfTrade(t, dim)));
+}
+
+function mgFilterLabel() {
+  const dim = window.mgFilterDim || 'symbol';
+  const sel = window.mgSelected || [];
+  if (!sel.length) return '全部 ' + dim;
+  return dim + '：' + sel.join(', ');
+}
+
+function syncMgToolbarButtons() {
+  const dim = window.mgFilterDim || 'symbol';
+  ['symbol', 'comment', 'magic'].forEach(d => {
+    const el = document.getElementById('mgDim' + d.charAt(0).toUpperCase() + d.slice(1));
+    if (!el) return;
+    el.className = 'btn btn-sm ' + (dim === d ? 'btn-primary' : 'btn-outline-secondary');
+  });
+  const v = window.mgView || 'layers';
+  const a = document.getElementById('mgViewLayers');
+  const b = document.getElementById('mgViewGroups');
+  if (a) a.className = 'btn btn-sm ' + (v === 'layers' ? 'btn-primary' : 'btn-outline-secondary');
+  if (b) b.className = 'btn btn-sm ' + (v === 'groups' ? 'btn-primary' : 'btn-outline-secondary');
+  const hint = document.getElementById('mgFilterHint');
+  if (hint) hint.textContent = mgFilterLabel();
+}
+
+function setMgFilterDim(dim) {
+  window.mgFilterDim = dim;
+  window.mgSelected = [];
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  if (res && typeof renderSymbolMartingale === 'function') renderSymbolMartingale(res);
+  syncMgToolbarButtons();
+}
+
+function clearMgFilter() {
+  window.mgSelected = [];
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  if (res && typeof renderSymbolMartingale === 'function') renderSymbolMartingale(res);
+  if (res) showMartingaleDetail('FILTER', res);
+}
+
+function toggleMgKey(key, result) {
+  const k = String(key);
+  const cur = window.mgSelected || [];
+  window.mgSelected = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat([k]);
+  if (result && typeof renderSymbolMartingale === 'function') renderSymbolMartingale(result);
+  if (result) showMartingaleDetail('FILTER', result);
+}
+
+function setMgView(view) {
+  window.mgView = view === 'groups' ? 'groups' : 'layers';
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  if (res) showMartingaleDetail('FILTER', res);
+}
+
+function setMgGroupSort(mode) {
+  window.mgGroupSort = mode === 'time' ? 'time' : 'profit';
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  if (res) showMartingaleDetail('FILTER', res);
+}
+
+function toggleMgMergeFinish() {
+  window.mgMergeFinish = !window.mgMergeFinish;
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  if (res) showMartingaleDetail('FILTER', res);
+}
+  
+function showMartingaleDetail(symbol, result) {
+  const content = document.getElementById('martingaleContent');
+  if (!content || !result) return;
+
+  if (symbol && symbol !== 'FILTER' && symbol !== 'ALL') {
+    window.mgFilterDim = window.mgFilterDim || 'symbol';
+    if (window.mgFilterDim === 'symbol') {
+      if (!(window.mgSelected || []).includes(String(symbol))) {
+        window.mgSelected = [String(symbol)];
+      }
+    }
+  }
+
+  const trades = getMgFilteredTrades(result);
+  syncMgToolbarButtons();
+
+  if (!trades.length) {
+    content.innerHTML = '<p class="text-muted">無交易資料（檢查篩選）</p>';
+    return;
+  }
+
+  const buyTrades = trades.filter(t => t.type === 'buy');
+  const sellTrades = trades.filter(t => t.type === 'sell');
+  const label = mgFilterLabel();
+
+  if ((window.mgView || 'layers') === 'groups') {
+    let html = `<h5 class="mb-2">每組馬丁分析 – ${label}</h5>
+      <p class="small text-muted mb-2">每一組一條；預設按 Profit。合併 = 按完結層數一齊計次數。</p>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-sm ${window.mgGroupSort==='profit'?'btn-primary':'btn-outline-secondary'}" onclick="setMgGroupSort('profit')">按 Profit</button>
+        <button type="button" class="btn btn-sm ${window.mgGroupSort==='time'?'btn-primary':'btn-outline-secondary'}" onclick="setMgGroupSort('time')">按時間</button>
+        <button type="button" class="btn btn-sm ${window.mgMergeFinish?'btn-warning':'btn-outline-secondary'}" onclick="toggleMgMergeFinish()">
+          ${window.mgMergeFinish ? '按完結層數合併 ✓' : '每組分開'}
+        </button>
+      </div>`;
+    html += buildMartingaleGroupView(buyTrades, 'BUY');
+    html += buildMartingaleGroupView(sellTrades, 'SELL');
+    content.innerHTML = html;
+    return;
+  }
+
+  let html = `<h5 class="mb-3">馬丁層數分析（M1 組）– ${label}</h5>
+    <p class="small text-muted mb-3">同一 Comment；上一組平完先有新頭單；組內按開倉時間分層。頂部可轉「② 每組馬丁」。</p>`;
+  html += buildMartingaleTable('FILTER', 'BUY', buyTrades);
+  html += buildMartingaleTable('FILTER', 'SELL', sellTrades);
+  content.innerHTML = html;
+}
+
+function buildMartingaleGroupView(trades, side) {
+  if (!trades.length) {
+    return `<div class="mb-4 text-muted">${side === 'BUY' ? '📈' : '📉'} ${side} 無交易</div>`;
+  }
+  const groups = groupMartingaleSets(trades).map((g, i) => {
+    const profit = g.reduce((s, t) => s + (Number(t.profit) || 0), 0);
+    const t0 = g.reduce((m, t) => {
+      const x = t.openTime?.getTime?.() || 0;
+      return m === 0 || (x && x < m) ? x : m;
+    }, 0);
+    const layers = g.length;
+    return { i, g, profit, t0, layers };
+  });
+
+  if (window.mgMergeFinish) {
+    const map = {};
+    groups.forEach(x => {
+      const k = String(x.layers);
+      if (!map[k]) map[k] = { layers: x.layers, count: 0, profit: 0, trades: 0 };
+      map[k].count += 1;
+      map[k].profit += x.profit;
+      map[k].trades += x.g.length;
+    });
+    const rows = Object.values(map).sort((a, b) => a.layers - b.layers);
+    let html = `<div class="mb-4"><h6>${side === 'BUY' ? '📈' : '📉'} ${side} · 完結層數分佈（${groups.length} 組）</h6>
+      <div class="table-responsive"><table class="table table-sm table-bordered martingale-table">
+      <thead><tr><th>完結層數</th><th>組數</th><th>單數</th><th>SUM Profit</th></tr></thead><tbody>`;
+    rows.forEach(r => {
+      html += `<tr><td>${r.layers}</td><td>${r.count}</td><td>${r.trades}</td>
+        <td class="${r.profit>=0?'pos':'neg'}">${r.profit.toFixed(2)}</td></tr>`;
+    });
+    html += `</tbody></table></div></div>`;
+    return html;
+  }
+
+  const sorted = groups.slice().sort((a, b) => {
+    if (window.mgGroupSort === 'time') return a.t0 - b.t0;
+    return b.profit - a.profit;
+  });
+  const maxAbs = Math.max(1, ...sorted.map(x => Math.abs(x.profit)));
+  let html = `<div class="mb-4"><h6>${side === 'BUY' ? '📈' : '📉'} ${side} · ${sorted.length} 組</h6>`;
+  sorted.forEach((x, n) => {
+    const pct = Math.max(4, Math.round(Math.abs(x.profit) / maxAbs * 100));
+    const col = x.profit >= 0 ? '#86efac' : '#fecaca';
+    const when = x.t0 ? new Date(x.t0).toISOString().slice(0, 16).replace('T', ' ') : '—';
+    html += `<div class="mb-1" title="組 #${n + 1} · ${x.layers} 層 · ${when}">
+      <div class="d-flex justify-content-between small"><span>#${n + 1} · ${x.layers}層 · ${when}</span>
+        <span class="${x.profit>=0?'pos':'neg'}">${x.profit>=0?'+':''}${x.profit.toFixed(2)}</span></div>
+      <div style="height:10px;background:#f1f5f9;border-radius:99px;overflow:hidden;">
+        <div style="width:${pct}%;height:100%;background:${col};"></div>
+      </div>
+    </div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+function buildMartingaleTable(symbol, side, trades) {
+  if (!trades.length) {
+    return `<div class="mb-4 text-muted">${side === 'BUY' ? '📈' : '📉'} ${side} 無交易</div>`;
+  }
+
+  const groups = groupMartingaleSets(trades);
+  // 預設按 Lot；window.martinLayerMode === 'group' 先用同層合併
+  const layerMode = window.martinLayerMode === 'group' ? 'group' : 'lot';
+  const { layers, groupCount } = aggregateMartinLayers(groups, layerMode);
+  const lotE = estimateLotE(groups);
+  const lotEText = lotE == null ? '—' : lotE.toFixed(2);
+  const totalProfit = trades.reduce((a, b) => a + (b.profit || 0), 0);
+  const totalTrades = trades.length;
+  const allMagics = [...new Set(trades.map(t => t.magic).filter(Boolean))].sort();
+  const allComments = [...new Set(trades.map(t => t.comment).filter(Boolean))].sort();
+  const splitMode = layerMode === 'group' && window[`martinSplit_${side}`] === true;
+  let html = `
+    <div class="mb-4">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h6 class="mb-0">${side === 'BUY' ? '📈' : '📉'} ${symbol} - ${side}
+        &nbsp; TOTAL Profit: <span class="${totalProfit >= 0 ? 'pos' : 'neg'}">${totalProfit.toFixed(2)}</span>,
+        Trades: ${totalTrades}, 馬丁組: ${groupCount}, Lot E: <strong>${lotEText}</strong>（參考）
+        </h6>
+        <button type="button" class="btn btn-sm ${layerMode === 'group' ? 'btn-primary' : 'btn-outline-secondary'}"
+          onclick="toggleMartinLayerMode('${side}', '${symbol}')">
+          分層：${layerMode === 'group' ? '同層合併（馬丁組）' : '按 Lot Size'}
+        </button>
+        ${layerMode === 'group' ? `
+        <button type="button" class="btn btn-sm ${splitMode ? 'btn-warning' : 'btn-outline-secondary'}"
+          onclick="toggleMartinLotSplit('${side}', '${symbol}')">
+          同層多 Lot：${splitMode ? '拆開中 ✓' : '合併'}
+        </button>` : ''}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered martingale-table">
+          <thead>
+            <tr>
+              <th style="width:40px"></th>
+              <th>馬丁層數</th>
+              <th>Lots</th>
+              <th>Trades</th>
+              <th>組數</th>
+              <th>SUM Profit</th>
+              <th>SUM Pips</th>
+              <th>Cum Profit</th>
+              <th>真實勝率 %</th>
+              <th>Min Win</th>
+              <th>Side TOTAL</th>
+            </tr>
+          </thead>
+          <tbody>`;
+
+    let cumProfit = 0;
+  layers.forEach(layer => {
+    const winRate = layer.winRate;
+    let rowClass = '';
+    if (winRate <= 0) rowClass = 'layer-red';
+    else if (winRate > 95) rowClass = 'layer-bright-blue';
+    else if (winRate > 90) rowClass = 'layer-blue';
+    else if (winRate > 80) rowClass = 'layer-green';
+    else rowClass = 'layer-yellow';
+
+    // ---- 拆開：同一層按 Lot 分行 ----
+    if (splitMode && layer.lotsBreakdown && layer.lotsBreakdown.length > 1) {
+      layer.lotsBreakdown.forEach((bd, idx) => {
+        const bdTrades = bd.trades;
+        const sumProfit = bdTrades.reduce((s, t) => s + (t.profit || 0), 0);
+        const sumPips = bdTrades.reduce((s, t) => s + (t.pips || 0), 0);
+        cumProfit += sumProfit;
+        const scored = bdTrades.filter(t => (t.profit || 0) !== 0);
+        const wins = scored.filter(t => t.profit > 0).length;
+        const wr = scored.length ? (wins / scored.length * 100) : 0;
+        let rc = '';
+        if (wr <= 0) rc = 'layer-red';
+        else if (wr > 95) rc = 'layer-bright-blue';
+        else if (wr > 90) rc = 'layer-blue';
+        else if (wr > 80) rc = 'layer-green';
+        else rc = 'layer-yellow';
+        const minWinArr = bdTrades.filter(t => t.profit > 0).map(t => t.profit);
+        const minWin = minWinArr.length ? Math.min(...minWinArr).toFixed(2) : '-';
+        const rowId = `layer-${side}-${layer.layerNum}-${bd.lot}`;
+        const detailId = `detail-${side}-${layer.layerNum}-${bd.lot}`;
+        const detailTableHtml = generateDetailTable(bdTrades, detailId, allMagics, allComments);
+        html += `
+      <tr class="${rc}">
+        <td><span class="expand-btn" onclick="toggleLayer('${rowId}', this)">➕</span></td>
+        <td>${layer.layerNum}${String.fromCharCode(97 + idx)}</td>
+        <td><strong>${bd.lot}</strong> (${bd.count})</td>
+        <td>${bd.count}</td>
+        <td>${layer.groupCount}</td>
+        <td class="${sumProfit >= 0 ? 'pos' : 'neg'}">${sumProfit.toFixed(2)}</td>
+        <td>${sumPips.toFixed(1)}</td>
+        <td class="${cumProfit >= 0 ? 'pos' : 'neg'}">${cumProfit.toFixed(2)}</td>
+        <td>${wr.toFixed(1)}%</td>
+        <td>${minWin}</td>
+        <td class="${totalProfit >= 0 ? 'pos' : 'neg'}">${totalProfit.toFixed(2)}</td>
+      </tr>
+      <tr id="${rowId}" class="layer-detail-row"><td colspan="11">${detailTableHtml}</td></tr>`;
+      });
+      return;
+    }
+
+    // ---- 合併：一行，Lots 顯示 0.02 (n) / 0.03 (m) ----
+    cumProfit += layer.sumProfit;
+    const rowId = `layer-${side}-${layer.layerNum}`;
+    const detailId = `detail-${side}-${layer.layerNum}`;
+    const detailTableHtml = generateDetailTable(layer.trades, detailId, allMagics, allComments);
+    const minWin = layer.minWinProfit != null ? layer.minWinProfit.toFixed(2) : '-';
+    html += `
+      <tr class="${rowClass}">
+        <td><span class="expand-btn" onclick="toggleLayer('${rowId}', this)">➕</span></td>
+        <td>${layer.layerNum}</td>
+        <td>${layer.lotsLabel}</td>
+        <td>${layer.tradeCount}</td>
+        <td>${layer.groupCount}</td>
+        <td class="${layer.sumProfit >= 0 ? 'pos' : 'neg'}">${layer.sumProfit.toFixed(2)}</td>
+        <td>${layer.sumPips.toFixed(1)}</td>
+        <td class="${cumProfit >= 0 ? 'pos' : 'neg'}">${cumProfit.toFixed(2)}</td>
+        <td>${layer.winRate.toFixed(1)}%</td>
+        <td>${minWin}</td>
+        <td class="${totalProfit >= 0 ? 'pos' : 'neg'}">${totalProfit.toFixed(2)}</td>
+      </tr>
+      <tr id="${rowId}" class="layer-detail-row"><td colspan="11">${detailTableHtml}</td></tr>`;
+  });          // ← 呢個係正確結尾
+    
+
+  html += `
+          </tbody>
+        </table>
+      </div>
+      <div class="small text-muted mt-2 d-flex flex-wrap gap-3">
+        <span>色：</span>
+        <span><span style="width:12px;height:12px;background:#fee2e2;display:inline-block;border:1px solid #ccc;"></span> ≤0%</span>
+        <span><span style="width:12px;height:12px;background:#fef9c3;display:inline-block;border:1px solid #ccc;"></span> ≤80%</span>
+        <span><span style="width:12px;height:12px;background:#dcfce7;display:inline-block;border:1px solid #ccc;"></span> >80%</span>
+        <span><span style="width:12px;height:12px;background:#e0f2fe;display:inline-block;border:1px solid #ccc;"></span> >90%</span>
+        <span><span style="width:12px;height:12px;background:#bae6fd;display:inline-block;border:1px solid #ccc;"></span> >95%</span>
+      </div>
+    </div>`;
+  return html;
+}
+
+function toggleMartinLayerMode(side, symbol) {
+  window.martinLayerMode = (window.martinLayerMode === 'group') ? 'lot' : 'group';
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  if (res) showMartingaleDetail(symbol === 'ALL' ? 'ALL' : symbol, res);
+}
+
+function toggleMartinLotSplit(side, symbol) {
+  const key = `martinSplit_${side}`;
+  window[key] = !window[key];
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  if (res) {
+    showMartingaleDetail(symbol === 'ALL' ? 'ALL' : symbol, res);
+  }
+}
+
+// 生成詳細單據表格 + 過濾 + Sorting
+function generateDetailTable(trades, tableId, allMagics, allComments) {
+    const list = trades || [];
+  const n = list.length || 1;
+  if (!window.rrMode) window.rrMode = 'money'; // money | pip
+
+  const isPip = window.rrMode === 'pip';
+  const tpThreshold = isPip ? window.rrTpPip : window.rrTpMoney;
+  const slThreshold = isPip ? window.rrSlPip : window.rrSlMoney;
+
+  let tpHit = 0, slHit = 0;
+  list.forEach(t => {
+    const maxP = isPip ? (t.maxPips || 0) : (t.maxProfit || 0);
+    const maxL = isPip ? Math.abs(t.maxLossPips || 0) : Math.abs(t.maxLoss || 0);
+    if (tpThreshold != null && maxP >= tpThreshold) tpHit++;
+    else if (slThreshold != null && maxL >= slThreshold) slHit++;
+  });
+
+  let rrText = '—';
+  if (tpThreshold > 0 && slThreshold > 0) {
+    rrText = `${tpThreshold} : ${slThreshold}  (1 : ${(slThreshold / tpThreshold).toFixed(2)})`;
+  }
+  const tpVal = tpThreshold != null ? tpThreshold : '';
+  const slVal = slThreshold != null ? slThreshold : '';
+  const tpLabel = isPip ? 'TP by Pip（粉綠）' : 'TP by Money（粉綠）';
+  const slLabel = isPip ? 'SL by Pip（粉橙）' : 'SL by Money（粉橙）';
+  const hitTpLabel = isPip ? '達 TP by Pip' : '達 TP by Money';
+  const hitSlLabel = isPip ? '達 SL by Pip' : '達 SL by Money';
+  const hitName = isPip ? 'Max Pip' : 'Max Profit';
+  const hitLossName = isPip ? 'Max Loss Pip' : 'Max Loss';
+
+  const rrBar = `
+    <div class="tp-sl-bar mb-2" data-rr-mode="${window.rrMode}">
+      <div class="w-100 mb-1">
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-rr-mode ${!isPip ? 'btn-dark' : 'btn-outline-secondary'}" data-rr-mode="money">by Money</button>
+          <button type="button" class="btn btn-rr-mode ${isPip ? 'btn-dark' : 'btn-outline-secondary'}" data-rr-mode="pip">by Pip</button>
+        </div>
+      </div>
+      <div>
+        <label class="rr-tp-label">${tpLabel}</label>
+        <input type="number" class="form-control form-control-sm rr-tp-input" value="${tpVal}" step="any" placeholder="${isPip ? '例如 30' : '例如 50'}">
+      </div>
+      <div>
+        <label class="rr-sl-label">${slLabel}</label>
+        <input type="number" class="form-control form-control-sm rr-sl-input" value="${slVal}" step="any" placeholder="${isPip ? '例如 20' : '例如 30'}">
+      </div>
+      <div>
+        <button type="button" class="btn btn-sm btn-primary btn-apply-rr">套用 Highlight</button>
+      </div>
+      <div class="small">
+        <div>RR： <strong class="rr-ratio-text">${rrText}</strong></div>
+        <div><span class="rr-hit-tp-name">${hitName}</span> hit: <span class="rr-tp-hit">${tpThreshold != null ? tpHit + ' (' + (tpHit / n * 100).toFixed(1) + '%)' : '—'}</span>
+         · <span class="rr-hit-sl-name">${hitLossName}</span> hit: <span class="rr-sl-hit">${slThreshold != null ? slHit + ' (' + (slHit / n * 100).toFixed(1) + '%)' : '—'}</span></div>
+      </div>
+      <div class="rr-legend w-100 mt-1">
+        <span><i class="rr-box hit-tp"></i> <span class="rr-leg-tp">${hitTpLabel}</span></span>
+        <span><i class="rr-box hit-sl"></i> <span class="rr-leg-sl">${hitSlLabel}</span></span>
+      </div>
+    </div>`;
+
+  let html = `
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered" id="${tableId}" style="font-size:0.78rem;">
+        <thead>
+          <tr>
+            <th onclick="sortDetailTable('${tableId}', 0)" style="cursor:pointer;">Open Time</th>
+            <th onclick="sortDetailTable('${tableId}', 1)" style="cursor:pointer;">Type</th>
+            <th onclick="sortDetailTable('${tableId}', 2)" style="cursor:pointer;">Volume</th>
+            <th onclick="sortDetailTable('${tableId}', 3)" style="cursor:pointer;">Symbol</th>
+            <th onclick="sortDetailTable('${tableId}', 4)" style="cursor:pointer;">Open Price</th>
+            <th onclick="sortDetailTable('${tableId}', 5)" style="cursor:pointer;">Close Time</th>
+            <th onclick="sortDetailTable('${tableId}', 6)" style="cursor:pointer;">Close Price</th>
+            <th onclick="sortDetailTable('${tableId}', 7)" style="cursor:pointer;">Commission</th>
+            <th onclick="sortDetailTable('${tableId}', 8)" style="cursor:pointer;">Swap</th>
+            <th onclick="sortDetailTable('${tableId}', 9)" style="cursor:pointer;">Pips</th>
+            <th onclick="sortDetailTable('${tableId}', 10)" style="cursor:pointer;">Net Profit</th>
+            <th onclick="sortDetailTable('${tableId}', 11)" style="cursor:pointer;">Holding Time</th>
+            <th onclick="sortDetailTable('${tableId}', 12)" style="cursor:pointer;">Max Profit</th>
+            <th onclick="sortDetailTable('${tableId}', 13)" style="cursor:pointer;">Max Pips</th>
+            <th onclick="sortDetailTable('${tableId}', 14)" style="cursor:pointer;">Max Loss</th>
+            <th onclick="sortDetailTable('${tableId}', 15)" style="cursor:pointer;">Max Loss Pips</th>
+            <th onclick="sortDetailTable('${tableId}', 16)" style="cursor:pointer;">Magic No.</th>
+            <th onclick="sortDetailTable('${tableId}', 17)" style="cursor:pointer;">Comment</th>
+          </tr>
+        </thead>
+        <tbody>`;
+
+  list.forEach(t => {
+    const maxP0 = isPip ? (t.maxPips || 0) : (t.maxProfit || 0);
+    const maxL0 = isPip ? Math.abs(t.maxLossPips || 0) : Math.abs(t.maxLoss || 0);
+    const hitClass = (tpThreshold != null && maxP0 >= tpThreshold)
+      ? 'hit-tp'
+      : (slThreshold != null && maxL0 >= slThreshold)
+        ? 'hit-sl'
+        : '';
+    html += `
+      <tr class="${hitClass}"
+          data-max-profit="${Number(t.maxProfit || 0)}"
+          data-max-loss="${Math.abs(Number(t.maxLoss || 0))}"
+          data-max-pips="${Number(t.maxPips || 0)}"
+          data-max-loss-pips="${Math.abs(Number(t.maxLossPips || 0))}">
+        <td>${t.openTimeStr || ''}</td>
+        <td>${t.type || ''}</td>
+        <td>${Number(t.lots || 0).toFixed(2)}</td>
+        <td>${t.symbol || ''}</td>
+        <td>${t.openPrice ? Number(t.openPrice).toFixed(5) : ''}</td>
+        <td>${t.closeTimeStr || ''}</td>
+        <td>${t.closePrice ? Number(t.closePrice).toFixed(5) : ''}</td>
+        <td>${Number(t.commission || 0).toFixed(2)}</td>
+        <td style="${typeof getProfitColor === 'function' ? getProfitColor(t.swap) : ''}">${Number(t.swap || 0).toFixed(2)}</td>
+        <td style="${typeof getProfitColor === 'function' ? getProfitColor(t.pips) : ''}">${Number(t.pips || 0).toFixed(1)}</td>
+        <td style="${typeof getProfitColor === 'function' ? getProfitColor(t.profit) : ''}">${Number(t.profit || 0).toFixed(2)}</td>
+        <td>${t.holdingStr || (t.holdingHours ? Number(t.holdingHours).toFixed(2) + 'hrs' : '')}</td>
+        <td style="${typeof getProfitColor === 'function' ? getProfitColor(t.maxProfit) : ''}">${Number(t.maxProfit || 0).toFixed(2)}</td>
+        <td style="${typeof getProfitColor === 'function' ? getProfitColor(t.maxPips) : ''}">${Number(t.maxPips || 0).toFixed(1)}</td>
+        <td style="${typeof getProfitColor === 'function' ? getProfitColor(t.maxLoss) : ''}">${Number(t.maxLoss || 0).toFixed(2)}</td>
+        <td style="${typeof getProfitColor === 'function' ? getProfitColor(t.maxLossPips) : ''}">${Number(t.maxLossPips || 0).toFixed(1)}</td>
+        <td>${t.magic || ''}</td>
+        <td>${(t.comment || '').replace(/</g, '&lt;')}</td>
+      </tr>`;
+  });
+
+  html += `</tbody></table></div>`;
+  return rrBar + html;
+}
+
+// 過濾詳細表格
+function filterDetailTable(tableId) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  const magicFilter = document.getElementById('filter-magic-' + tableId)?.value || 'ALL';
+  const commentFilter = document.getElementById('filter-comment-' + tableId)?.value || 'ALL';
+
+  table.querySelectorAll('tbody tr').forEach(row => {
+    const magic = row.getAttribute('data-magic') || '';
+    const comment = row.getAttribute('data-comment') || '';
+    const showMagic = magicFilter === 'ALL' || magic === magicFilter;
+    const showComment = commentFilter === 'ALL' || comment === commentFilter;
+    row.style.display = (showMagic && showComment) ? '' : 'none';
+  });
+}
+
+// 簡單 Sorting
+function sortDetailTable(tableId, colIndex) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  const tbody = table.querySelector('tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const isAsc = table.getAttribute('data-sort-dir') !== 'asc';
+
+  rows.sort((a, b) => {
+    let aVal = a.cells[colIndex]?.textContent.trim() || '';
+    let bVal = b.cells[colIndex]?.textContent.trim() || '';
+
+    // 嘗試轉數字
+    const aNum = parseFloat(aVal.replace(/[^0-9.-]/g, ''));
+    const bNum = parseFloat(bVal.replace(/[^0-9.-]/g, ''));
+    if (!isNaN(aNum) && !isNaN(bNum)) {
+      return isAsc ? aNum - bNum : bNum - aNum;
+    }
+    return isAsc ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+  });
+
+  rows.forEach(r => tbody.appendChild(r));
+  table.setAttribute('data-sort-dir', isAsc ? 'asc' : 'desc');
+}
+  function toggleLayer(id, btn) {
+    const row = document.getElementById(id);
+    if (!row) return;
+    if (row.style.display === 'table-row') {
+      row.style.display = 'none';
+      btn.textContent = '➕';
+    } else {
+      row.style.display = 'table-row';
+      btn.textContent = '➖';
+    }
+  }
+
+// ==================== MFE + MAE (雙圖 + Symbol 多選) ====================
+
+function renderMfeMae(result) {
+  const trades = result.trades || [];
+  if (!trades.length) {
+    document.getElementById('mfeMaeSummary').innerHTML = '<span class="text-danger">無交易資料</span>';
+    return;
+  }
+
+  // 建立 Symbol 清單
+  const allSymbols = [...new Set(trades.map(t => t.symbol))].sort();
+  selectedSymbols = new Set(allSymbols); // 預設全選
+
+  // 渲染 Filter 按鈕
+  const container = document.getElementById('symbolFilterContainer');
+  container.innerHTML = '';
+allSymbols.forEach((sym) => {
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-sm btn-primary';
+  btn.textContent = sym;
+  btn.dataset.symbol = sym;
+
+  btn.onclick = () => {
+    if (selectedSymbols.has(sym)) {
+      selectedSymbols.delete(sym);
+      btn.className = 'btn btn-sm btn-outline-secondary';
+    } else {
+      selectedSymbols.add(sym);
+      btn.className = 'btn btn-sm btn-primary';
+    }
+    drawMfeMaeCharts(trades);
+  };
+
+  container.appendChild(btn);
+});
+
+const btnMfeDeselect = document.getElementById('btnSymbolFilterDeselect');
+if (btnMfeDeselect) {
+  btnMfeDeselect.onclick = () => {
+    selectedSymbols.clear();
+    document.querySelectorAll('#symbolFilterContainer button').forEach(b => {
+      b.className = 'btn btn-sm btn-outline-secondary';
+    });
+    drawMfeMaeCharts(trades);
+  };
+}
+
+  // 綁定 MFE / MAE / Hours / Days 按鈕
+  document.getElementById('btnMfe').onclick = () => {
+    currentMfeMaeMode = 'MFE';
+    document.getElementById('btnMfe').className = 'btn btn-sm btn-primary';
+    document.getElementById('btnMae').className = 'btn btn-sm btn-outline-primary';
+    drawMfeMaeCharts(trades);
+  };
+  document.getElementById('btnMae').onclick = () => {
+    currentMfeMaeMode = 'MAE';
+    document.getElementById('btnMae').className = 'btn btn-sm btn-primary';
+    document.getElementById('btnMfe').className = 'btn btn-sm btn-outline-primary';
+    drawMfeMaeCharts(trades);
+  };
+  document.getElementById('btnHours').onclick = () => {
+    currentHoldingMode = 'hours';
+    document.getElementById('btnHours').className = 'btn btn-sm btn-outline-secondary active';
+    document.getElementById('btnDays').className = 'btn btn-sm btn-outline-secondary';
+    drawMfeMaeCharts(trades);
+  };
+  document.getElementById('btnDays').onclick = () => {
+    currentHoldingMode = 'days';
+    document.getElementById('btnDays').className = 'btn btn-sm btn-outline-secondary active';
+    document.getElementById('btnHours').className = 'btn btn-sm btn-outline-secondary';
+    drawMfeMaeCharts(trades);
+  };
+
+  drawMfeMaeCharts(trades);
+}
+
+function drawMfeMaeCharts(trades) {
+  // 安全清舊圖
+  if (window.mfeMaeMainChart && typeof window.mfeMaeMainChart.destroy === 'function') {
+    window.mfeMaeMainChart.destroy();
+  }
+  if (window.mfeMaeHoldingChart && typeof window.mfeMaeHoldingChart.destroy === 'function') {
+    window.mfeMaeHoldingChart.destroy();
+  }
+  window.mfeMaeMainChart = null;
+  window.mfeMaeHoldingChart = null;
+
+  // 只顯示已選中的 Symbol
+  const filtered = trades.filter(t => selectedSymbols.has(t.symbol));
+
+  // 建立顏色對應
+  const allSymbols = [...new Set(trades.map(t => t.symbol))].sort();
+
+  // ===== 上面主圖 =====
+  const mainData = filtered.map(t => ({
+    x: t.pips || 0,
+    y: currentMfeMaeMode === 'MFE' ? (t.maxPips || 0) : (t.maxLossPips || 0),
+    profit: t.profit,
+    symbol: t.symbol
+  }));
+
+  window.mfeMaeMainChart = new Chart(document.getElementById('mfeMaeMainChart').getContext('2d'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: currentMfeMaeMode,
+        data: mainData,
+        backgroundColor: mainData.map(p => p.profit >= 0 ? '#4ade80' : '#f87171'),
+        borderWidth: 0,          // 唔要黑邊
+        pointRadius: 5,
+        pointHoverRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.raw.symbol} | Net Pips: ${ctx.raw.x.toFixed(1)} | ${currentMfeMaeMode}: ${ctx.raw.y.toFixed(1)}`
+          }
+        }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Net Pips' } },
+        y: { title: { display: true, text: currentMfeMaeMode === 'MFE' ? 'Max Profit Pips' : 'Max Loss Pips' } }
+      }
+    }
+  });
+
+  // ===== 下面 Holding Time 圖 =====
+  const holdingData = filtered.map(t => ({
+    x: t.pips || 0,
+    y: currentHoldingMode === 'hours' ? (t.holdingHours || 0) : ((t.holdingHours || 0) / 24),
+    profit: t.profit,
+    symbol: t.symbol
+  }));
+
+  window.mfeMaeHoldingChart = new Chart(document.getElementById('mfeMaeHoldingChart').getContext('2d'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Holding Time',
+        data: holdingData,
+        backgroundColor: holdingData.map(p => p.profit >= 0 ? '#4ade80' : '#f87171'),
+        borderWidth: 0,          // 唔要黑邊
+        pointRadius: 5,
+        pointHoverRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.raw.symbol} | Net Pips: ${ctx.raw.x.toFixed(1)} | Held: ${ctx.raw.y.toFixed(2)}`
+          }
+        }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Net Pips' } },
+        y: { title: { display: true, text: currentHoldingMode === 'hours' ? 'Holding Hours' : 'Days Held' } }
+      }
+    }
+  });
+
+  // Summary
+  const avgMFE = filtered.reduce((a, t) => a + (t.maxProfit || 0), 0) / (filtered.length || 1);
+  const avgMAE = filtered.reduce((a, t) => a + (t.maxLoss || 0), 0) / (filtered.length || 1);
+  document.getElementById('mfeMaeSummary').innerHTML = `
+    <strong>Summary:</strong> ${filtered.length} trades (filtered) | 
+    Avg MFE: <span class="pos">${avgMFE.toFixed(1)}</span> | 
+    Avg MAE: <span class="neg">${avgMAE.toFixed(1)}</span>
+  `;
+}
+
+// ==================== Cumulative Profit + 四個圖 (聯動) ====================
+
+const CUM_COLORS = [
+  '#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444',
+  '#eab308', '#06b6d4', '#ec4899', '#8b5cf6', '#14b8a6'
+];
+
+function renderOverviewCharts(result) {
+  const trades = result.trades || [];
+  if (!trades.length) return;
+
+  // 預設全選
+  const allSymbols = [...new Set(trades.map(t => t.symbol))].sort();
+  selectedCumSymbols = new Set(allSymbols);
+
+  // 綁定 All / Separate 按鈕
+  document.getElementById('btnCumAll').onclick = () => {
+    cumMode = 'all';
+    document.getElementById('btnCumAll').className = 'btn btn-primary btn-sm';
+    document.getElementById('btnCumSeparate').className = 'btn btn-outline-primary btn-sm';
+    document.getElementById('cumSymbolButtons').style.display = 'none';
+    document.getElementById('btnCumDeselect').style.display = 'none';
+    drawAllOverviewCharts(trades);
+  };
+  document.getElementById('btnCumSeparate').onclick = () => {
+    cumMode = 'separate';
+    document.getElementById('btnCumSeparate').className = 'btn btn-primary btn-sm';
+    document.getElementById('btnCumAll').className = 'btn btn-outline-primary btn-sm';
+    document.getElementById('cumSymbolButtons').style.display = 'flex';
+    document.getElementById('btnCumDeselect').style.display = 'inline-block';
+    renderCumSymbolButtons(allSymbols, trades);
+    drawAllOverviewCharts(trades);
+  };
+
+  drawAllOverviewCharts(trades);
+}
+
+function renderCumSymbolButtons(allSymbols, trades) {
+  const wrap = document.getElementById('cumSymbolButtons');
+  const btnDeselect = document.getElementById('btnCumDeselect');
+  if (!wrap) return;
+
+  wrap.innerHTML = '';
+  allSymbols.forEach(sym => {
+    const btn = document.createElement('button');
+    btn.className = selectedCumSymbols.has(sym) ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-secondary';
+    btn.textContent = sym;
+    btn.onclick = () => {
+      if (selectedCumSymbols.has(sym)) {
+        selectedCumSymbols.delete(sym);
+        btn.className = 'btn btn-sm btn-outline-secondary';
+      } else {
+        selectedCumSymbols.add(sym);
+        btn.className = 'btn btn-sm btn-primary';
+      }
+      drawAllOverviewCharts(trades);
+    };
+    wrap.appendChild(btn);
+  });
+
+  if (btnDeselect) {
+    btnDeselect.onclick = () => {
+      selectedCumSymbols.clear();
+      wrap.querySelectorAll('button').forEach(b => {
+        b.className = 'btn btn-sm btn-outline-secondary';
+      });
+      drawAllOverviewCharts(trades);
+    };
+  }
+}
+
+function drawAllOverviewCharts(trades) {
+  const filtered = trades.filter(t => selectedCumSymbols.has(t.symbol));
+
+  // 1. Cumulative Profit 線圖
+  drawCumProfitChart(filtered);
+
+  // 2~5. 四個柱狀圖
+  drawWeekdayProfitChart(filtered);
+  drawWeekdayTradesChart(filtered);
+  drawHourlyProfitChart(filtered);
+  drawHourlyTradesChart(filtered);
+}
+
+function drawCumProfitChart(trades) {
+  if (window.cumProfitChartInstance) {
+    window.cumProfitChartInstance.destroy();
+  }
+
+  const ctx = document.getElementById('cumProfitChart').getContext('2d');
+
+  if (cumMode === 'all') {
+    // All = 一條線
+    let cum = 0;
+    const data = trades.map(t => {
+      cum += t.profit;
+      return cum;
+    });
+    const colors = data.map(v => v >= 0 ? '#0ea5e9' : '#ef4444');
+
+    window.cumProfitChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: trades.map((_, i) => i + 1),
+        datasets: [{
+          label: 'Cumulative Profit',
+          data,
+          borderColor: '#0ea5e9',
+          backgroundColor: 'rgba(14,165,233,0.1)',
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: true,
+          segment: {
+            borderColor: ctx => ctx.p0.parsed.y >= 0 ? '#0ea5e9' : '#ef4444'
+          }
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { display: false },
+          y: { title: { display: true, text: 'Cumulative Profit' } }
+        }
+      }
+    });
+  } else {
+    // Separate = 每個 Symbol 一條線
+    const bySymbol = {};
+    trades.forEach(t => {
+      if (!bySymbol[t.symbol]) bySymbol[t.symbol] = [];
+      bySymbol[t.symbol].push(t);
+    });
+
+    const datasets = Object.keys(bySymbol).map((sym, idx) => {
+      let cum = 0;
+      const data = bySymbol[sym].map(t => {
+        cum += t.profit;
+        return cum;
+      });
+      return {
+        label: sym,
+        data,
+        borderColor: CUM_COLORS[idx % CUM_COLORS.length],
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: false
+      };
+    });
+
+    // 對齊長度
+    const maxLen = Math.max(...datasets.map(d => d.data.length));
+    datasets.forEach(d => {
+      while (d.data.length < maxLen) d.data.push(null);
+    });
+
+    window.cumProfitChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: Array.from({length: maxLen}, (_, i) => i + 1),
+        datasets
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+          x: { display: false },
+          y: { title: { display: true, text: 'Cumulative Profit' } }
+        }
+      }
+    });
+  }
+}
+
+function drawWeekdayProfitChart(trades) {
+  const profit = Array(7).fill(0);
+  trades.forEach(t => {
+    if (t.openTime) profit[t.openTime.getDay()] += t.profit;
+  });
+  const labels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const data = profit;
+
+  if (window.weekdayProfitChartInstance) window.weekdayProfitChartInstance.destroy();
+  window.weekdayProfitChartInstance = new Chart(document.getElementById('weekdayProfitChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: data.map(v => v >= 0 ? '#3b82f6' : '#ef4444'),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { title: { display: true, text: 'Profit' } } }
+    }
+  });
+}
+
+function drawWeekdayTradesChart(trades) {
+  const count = Array(7).fill(0);
+  trades.forEach(t => {
+    if (t.openTime) count[t.openTime.getDay()]++;
+  });
+  const labels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  if (window.weekdayTradesChartInstance) window.weekdayTradesChartInstance.destroy();
+  window.weekdayTradesChartInstance = new Chart(document.getElementById('weekdayTradesChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data: count,
+        backgroundColor: '#8b5cf6',
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { title: { display: true, text: 'Trades' } } }
+    }
+  });
+}
+
+function drawHourlyProfitChart(trades) {
+  const profit = Array(24).fill(0);
+  trades.forEach(t => {
+    if (t.openTime) profit[t.openTime.getHours()] += t.profit;
+  });
+  const labels = Array.from({length: 24}, (_, i) => i);
+
+  if (window.hourlyProfitChartInstance) window.hourlyProfitChartInstance.destroy();
+  window.hourlyProfitChartInstance = new Chart(document.getElementById('hourlyProfitChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data: profit,
+        backgroundColor: profit.map(v => v >= 0 ? '#06b6d4' : '#ef4444'),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { title: { display: true, text: 'Profit' } } }
+    }
+  });
+}
+
+function drawHourlyTradesChart(trades) {
+  const count = Array(24).fill(0);
+  trades.forEach(t => {
+    if (t.openTime) count[t.openTime.getHours()]++;
+  });
+  const labels = Array.from({length: 24}, (_, i) => i);
+
+  if (window.hourlyTradesChartInstance) window.hourlyTradesChartInstance.destroy();
+  window.hourlyTradesChartInstance = new Chart(document.getElementById('hourlyTradesChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data: count,
+        backgroundColor: '#a855f7',
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { title: { display: true, text: 'Trades' } } }
+    }
+  });
+}
+
+// ==================== HEAT MAP ====================
+function renderHeatmap(result) {
+  const trades = result.trades || [];
+  if (!trades.length) return;
+
+  const type = document.querySelector('#heatmapViewBy .active')?.dataset.view || 'weekday';
+  let labels = [];
+  let data = [];
+
+  if (type === 'hour') {
+    labels = Array.from({length: 24}, (_, i) => i + ':00');
+    data = Array(24).fill(0);
+    trades.forEach(t => {
+      if (t.openTime) data[t.openTime.getHours()] += t.profit;
+    });
+  } else if (type === 'weekday') {
+    labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    data = Array(7).fill(0);
+    trades.forEach(t => {
+      if (t.openTime) data[t.openTime.getDay()] += t.profit;
+    });
+  } else {
+    // By Symbol
+    const bySym = {};
+    trades.forEach(t => {
+      bySym[t.symbol] = (bySym[t.symbol] || 0) + t.profit;
+    });
+    const sorted = Object.entries(bySym).sort((a, b) => b[1] - a[1]);
+    labels = sorted.map(s => s[0]);
+    data = sorted.map(s => s[1]);
+  }
+
+  if (window.heatmapChartInstance) {
+    window.heatmapChartInstance.destroy();
+  }
+
+  window.heatmapChartInstance = new Chart(document.getElementById('heatmapChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Profit',
+        data,
+        backgroundColor: data.map(v => v >= 0 ? '#4ade80' : '#f87171'),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { title: { display: true, text: 'Profit' } }
+      }
+    }
+  });
+
+  document.getElementById('heatmapSummary').textContent = 
+    `Total Profit shown: ${data.reduce((a, b) => a + b, 0).toFixed(2)}`;
+}
+
+// 綁定 select 改變
+document.getElementById('heatmapType')?.addEventListener('change', () => {
+  if (lastResult) renderHeatmap(lastResult);
+});
+
+// ==================== DRAWDOWN (完整版) ====================
+let ddMode = {
+  type: 'equity',      // equity | balance
+  calc: 'absolute',    // absolute | relative
+  unit: 'amount',      // amount | ratio
+  view: 'all'          // all | single
+};
+
+const DD_COLORS = [
+  '#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444',
+  '#eab308', '#06b6d4', '#ec4899', '#8b5cf6', '#14b8a6',
+  '#f43f5e', '#84cc16', '#6366f1', '#d946ef', '#0d9488'
+];
+
+function renderDrawdown(result) {
+  const trades = result.trades || [];
+  if (!trades.length) return;
+
+  // 綁定按鈕
+  document.getElementById('btnDdEquity').onclick = () => { ddMode.type = 'equity'; updateDdButtons(); drawDrawdownCharts(result); };
+  document.getElementById('btnDdBalance').onclick = () => { ddMode.type = 'balance'; updateDdButtons(); drawDrawdownCharts(result); };
+  document.getElementById('btnDdAbsolute').onclick = () => { ddMode.calc = 'absolute'; updateDdButtons(); drawDrawdownCharts(result); };
+  document.getElementById('btnDdRelative').onclick = () => { ddMode.calc = 'relative'; updateDdButtons(); drawDrawdownCharts(result); };
+  document.getElementById('btnDdAmount').onclick = () => { ddMode.unit = 'amount'; updateDdButtons(); drawDrawdownCharts(result); };
+  document.getElementById('btnDdRatio').onclick = () => { ddMode.unit = 'ratio'; updateDdButtons(); drawDrawdownCharts(result); };
+  document.getElementById('btnDdAll').onclick = () => { 
+    ddMode.view = 'all'; 
+    document.getElementById('ddSymbolSelect').style.display = 'none';
+    updateDdButtons(); 
+    drawDrawdownCharts(result); 
+  };
+  document.getElementById('btnDdSingle').onclick = () => { 
+    ddMode.view = 'single'; 
+    document.getElementById('ddSymbolSelect').style.display = 'block';
+    updateDdButtons(); 
+    drawDrawdownCharts(result); 
+  };
+
+// 填入 Symbol 按鈕
+const symbols = [...new Set(trades.map(t => t.symbol))].sort();
+const container = document.getElementById('ddSymbolButtons');
+container.innerHTML = '';
+selectedDdSymbols = new Set(symbols); // ← 唔好加 let，直接賦值
+
+symbols.forEach((sym, idx) => {
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-sm btn-primary';
+  btn.textContent = sym;
+  btn.dataset.symbol = sym;
+  btn.onclick = () => {
+    if (selectedDdSymbols.has(sym)) {
+      selectedDdSymbols.delete(sym);
+      btn.className = 'btn btn-sm btn-outline-secondary';
+    } else {
+      selectedDdSymbols.add(sym);
+      btn.className = 'btn btn-sm btn-primary';
+    }
+    drawDrawdownCharts(result);
+  };
+  container.appendChild(btn);
+});
+
+const btnDdDeselect = document.getElementById('btnDdDeselect');
+if (btnDdDeselect) {
+  btnDdDeselect.onclick = () => {
+    selectedDdSymbols.clear();
+    document.querySelectorAll('#ddSymbolButtons button').forEach(b => {
+      b.className = 'btn btn-sm btn-outline-secondary';
+    });
+    drawDrawdownCharts(result);
+  };
+}
+
+// 更新 Single 按鈕邏輯
+document.getElementById('btnDdSingle').onclick = () => { 
+  ddMode.view = 'single'; 
+  document.getElementById('ddSymbolSelect').style.display = 'block';
+  updateDdButtons(); 
+  drawDrawdownCharts(result); 
+};
+
+function updateDdButtons() {
+  // Equity / Balance
+  document.getElementById('btnDdEquity').className = ddMode.type === 'equity' ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm';
+  document.getElementById('btnDdBalance').className = ddMode.type === 'balance' ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm';
+  // Absolute / Relative
+  document.getElementById('btnDdAbsolute').className = ddMode.calc === 'absolute' ? 'btn btn-secondary btn-sm' : 'btn btn-outline-secondary btn-sm';
+  document.getElementById('btnDdRelative').className = ddMode.calc === 'relative' ? 'btn btn-secondary btn-sm' : 'btn btn-outline-secondary btn-sm';
+  // Amount / Ratio
+  document.getElementById('btnDdAmount').className = ddMode.unit === 'amount' ? 'btn btn-secondary btn-sm' : 'btn btn-outline-secondary btn-sm';
+  document.getElementById('btnDdRatio').className = ddMode.unit === 'ratio' ? 'btn btn-secondary btn-sm' : 'btn btn-outline-secondary btn-sm';
+  // All / Single
+  document.getElementById('btnDdAll').className = ddMode.view === 'all' ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm';
+  document.getElementById('btnDdSingle').className = ddMode.view === 'single' ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm';
+}
+
+function drawDrawdownCharts(result) {
+  const trades = result.trades || [];
+  if (!trades.length) return;
+
+  if (window.ddEquityChartInstance) window.ddEquityChartInstance.destroy();
+  if (window.ddBalanceChartInstance) window.ddBalanceChartInstance.destroy();
+
+  if (ddMode.view === 'all') {
+    drawStackedDrawdown(result, 'equity');
+    drawStackedDrawdown(result, 'balance');
+  } else {
+    // Single 模式 = 多選線圖
+    drawMultiLineDrawdown(result, 'equity');
+    drawMultiLineDrawdown(result, 'balance');
+  }
+}
+
+function drawStackedDrawdown(result, type) {
+  const trades = result.trades;
+  const symbols = [...new Set(trades.map(t => t.symbol))].sort();
+  const initial = result.initial_balance || 10000;
+
+  // 按時間排序
+  const sorted = [...trades].sort((a, b) => (a.openTime || 0) - (b.openTime || 0));
+
+  // 每個 Symbol 自己嘅 equity / peak
+  const state = {};
+  symbols.forEach(s => {
+    state[s] = { equity: initial / symbols.length, peak: initial / symbols.length, dd: [] };
+  });
+
+  const labels = [];
+  sorted.forEach((t, i) => {
+    labels.push(i + 1);
+    const s = t.symbol;
+    if (!state[s]) return;
+
+    state[s].equity += t.profit;
+    if (state[s].equity > state[s].peak) state[s].peak = state[s].equity;
+
+    let ddValue = 0;
+    if (ddMode.calc === 'absolute') {
+      ddValue = state[s].peak - state[s].equity;
+    } else {
+      ddValue = state[s].peak > 0 ? ((state[s].peak - state[s].equity) / state[s].peak) * 100 : 0;
+    }
+    if (ddMode.unit === 'ratio' && ddMode.calc === 'absolute') {
+      // 簡化處理
+    }
+    state[s].dd.push(-ddValue); // 負數向下
+  });
+
+  // 對齊長度
+  const maxLen = Math.max(...symbols.map(s => state[s].dd.length));
+  symbols.forEach(s => {
+    while (state[s].dd.length < maxLen) state[s].dd.push(null);
+  });
+
+  const datasets = symbols.map((s, idx) => ({
+    label: s,
+    data: state[s].dd,
+    backgroundColor: DD_COLORS[idx % DD_COLORS.length],
+    borderWidth: 0,
+    fill: true,
+    tension: 0.1
+  }));
+
+  const canvasId = type === 'equity' ? 'ddEquityChart' : 'ddBalanceChart';
+  const ctx = document.getElementById(canvasId).getContext('2d');
+
+  const chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: Array.from({length: maxLen}, (_, i) => i + 1),
+      datasets
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { display: false },
+        y: { 
+          stacked: true,
+          title: { display: true, text: ddMode.unit === 'ratio' ? 'Drawdown %' : 'Drawdown $' }
+        }
+      },
+      plugins: {
+        legend: { position: 'top' }
+      }
+    }
+  });
+
+  if (type === 'equity') window.ddEquityChartInstance = chartInstance;
+  else window.ddBalanceChartInstance = chartInstance;
+}
+
+function drawSingleDrawdown(result, symbol, type) {
+  const trades = result.trades.filter(t => t.symbol === symbol);
+  if (!trades.length) return;
+
+  const initial = result.initial_balance || 10000;
+  let equity = initial;
+  let peak = initial;
+  const ddData = [];
+  const labels = [];
+
+  trades.forEach((t, i) => {
+    equity += t.profit;
+    if (equity > peak) peak = equity;
+    let ddValue = 0;
+    if (ddMode.calc === 'absolute') {
+      ddValue = peak - equity;
+    } else {
+      ddValue = peak > 0 ? ((peak - equity) / peak) * 100 : 0;
+    }
+    ddData.push(-ddValue);
+    labels.push(i + 1);
+  });
+
+  const canvasId = type === 'equity' ? 'ddEquityChart' : 'ddBalanceChart';
+  const ctx = document.getElementById(canvasId).getContext('2d');
+
+  const chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: symbol,
+        data: ddData,
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239,68,68,0.15)',
+        fill: true,
+        tension: 0.2,
+        pointRadius: 0,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { display: false },
+        y: { title: { display: true, text: ddMode.unit === 'ratio' ? 'Drawdown %' : 'Drawdown $' } }
+      }
+    }
+  });
+
+  if (type === 'equity') window.ddEquityChartInstance = chartInstance;
+  else window.ddBalanceChartInstance = chartInstance;
+}
+
+function drawMultiLineDrawdown(result, type) {
+  const trades = result.trades.filter(t => selectedDdSymbols.has(t.symbol));
+  if (!trades.length) return;
+
+  const symbols = [...selectedDdSymbols];
+  const initial = result.initial_balance || 10000;
+
+  const bySymbol = {};
+  symbols.forEach(s => {
+    bySymbol[s] = { equity: initial, peak: initial, dd: [] };
+  });
+
+  const sorted = [...trades].sort((a, b) => (a.openTime || 0) - (b.openTime || 0));
+  const labels = [];
+
+  sorted.forEach((t, i) => {
+    labels.push(i + 1);
+    const s = t.symbol;
+    if (!bySymbol[s]) return;
+
+    bySymbol[s].equity += t.profit;
+    if (bySymbol[s].equity > bySymbol[s].peak) bySymbol[s].peak = bySymbol[s].equity;
+
+    let ddValue = 0;
+    if (ddMode.calc === 'absolute') {
+      ddValue = bySymbol[s].peak - bySymbol[s].equity;
+    } else {
+      ddValue = bySymbol[s].peak > 0 ? ((bySymbol[s].peak - bySymbol[s].equity) / bySymbol[s].peak) * 100 : 0;
+    }
+    bySymbol[s].dd.push(-ddValue);
+  });
+
+  // 對齊長度
+  const maxLen = Math.max(...symbols.map(s => bySymbol[s].dd.length), 1);
+  symbols.forEach(s => {
+    while (bySymbol[s].dd.length < maxLen) bySymbol[s].dd.push(null);
+  });
+
+  const datasets = symbols.map((s, idx) => ({
+    label: s,
+    data: bySymbol[s].dd,
+    borderColor: DD_COLORS[idx % DD_COLORS.length],
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    pointRadius: 0,
+    fill: false,
+    tension: 0.1
+  }));
+
+  const canvasId = type === 'equity' ? 'ddEquityChart' : 'ddBalanceChart';
+  const ctx = document.getElementById(canvasId).getContext('2d');
+
+  const chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: Array.from({length: maxLen}, (_, i) => i + 1),
+      datasets
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { display: false },
+        y: { title: { display: true, text: ddMode.unit === 'ratio' ? 'Drawdown %' : 'Drawdown $' } }
+      }
+    }
+  });
+
+  if (type === 'equity') window.ddEquityChartInstance = chartInstance;
+  else window.ddBalanceChartInstance = chartInstance;
+}
+}
+
+// World Monitor 相關功能
+function openWorldMonitorNewTab() {
+  window.open(
+    'https://www.worldmonitor.app/dashboard?zoom=1.00&view=global&timeRange=7d&layers=conflicts,bases,hotspots,nuclear,sanctions,weather,economic,waterways,outages,military,natural',
+    '_blank'
+  );
+}
+
+function toggleWorldMonitorFullscreen() {
+  const iframe = document.getElementById('worldMonitorFrame');
+  if (!iframe) return;
+
+  if (!document.fullscreenElement) {
+    iframe.requestFullscreen().catch(err => {
+      console.log('全屏失敗:', err);
+      // 如果全屏失敗，直接開新分頁
+      openWorldMonitorNewTab();
+    });
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+// ==================== MONTHLY GROWTH ====================
+function calculateMonthlyGrowth(trades) {
+  const monthly = {}; // { "2025-01": { profit: 0, count: 0 }, ... }
+
+  trades.forEach(t => {
+    if (!t.openTime) return;
+    const y = t.openTime.getFullYear();
+    const m = String(t.openTime.getMonth() + 1).padStart(2, '0');
+    const key = `${y}-${m}`;
+    if (!monthly[key]) monthly[key] = { profit: 0, count: 0 };
+    monthly[key].profit += t.profit;
+    monthly[key].count++;
+  });
+
+  return monthly;
+}
+
+function renderThaMonthlyGrowth(trades) {
+  const monthly = calculateMonthlyGrowth(trades);
+  const years = [...new Set(Object.keys(monthly).map(k => k.split('-')[0]))].sort();
+
+  let html = '';
+  let allMonthProfits = [];
+
+  years.forEach(year => {
+    let yearTotal = 0;
+    let cells = '';
+
+    for (let m = 1; m <= 12; m++) {
+      const key = `${year}-${String(m).padStart(2, '0')}`;
+      const data = monthly[key];
+      let display = '-';
+      let cls = '';
+
+      if (data) {
+        yearTotal += data.profit;
+        allMonthProfits.push(data.profit);
+
+        if (monthlyMode === 'amount') {
+          display = data.profit.toFixed(2);
+          cls = data.profit >= 0 ? 'text-primary' : 'text-danger';
+        } else {
+          // 簡單用相對於 Initial Deposit 嘅百分比（之後可再優化）
+          const initial = lastResult?.initial_balance || 10000;
+          const pct = (data.profit / initial) * 100;
+          display = pct.toFixed(2) + ' %';
+          cls = pct >= 0 ? 'text-primary' : 'text-danger';
+        }
+      }
+      cells += `<td class="${cls}">${display}</td>`;
+    }
+
+    const yearCls = yearTotal >= 0 ? 'text-primary fw-bold' : 'text-danger fw-bold';
+    const yearDisplay = monthlyMode === 'amount' 
+      ? yearTotal.toFixed(2) 
+      : ((yearTotal / (lastResult?.initial_balance || 10000)) * 100).toFixed(2) + ' %';
+
+    html += `
+      <tr>
+        <td class="fw-bold">${year}</td>
+        ${cells}
+        <td class="${yearCls}">${yearDisplay}</td>
+      </tr>`;
+  });
+
+  document.getElementById('monthlyGrowthBody').innerHTML = html || '<tr><td colspan="14" class="text-muted">無資料</td></tr>';
+
+  // Average Monthly Growth
+  if (allMonthProfits.length) {
+    const avg = allMonthProfits.reduce((a, b) => a + b, 0) / allMonthProfits.length;
+    const initial = lastResult?.initial_balance || 10000;
+    const avgPct = (avg / initial) * 100;
+    document.getElementById('avgMonthlyGrowth').textContent = 
+      monthlyMode === 'amount' 
+        ? `Average Monthly Growth: ${avg.toFixed(2)}`
+        : `Average Monthly Growth: ${avgPct.toFixed(2)} %`;
+  } else {
+    document.getElementById('avgMonthlyGrowth').textContent = 'Average Monthly Growth: -';
+  }
+}
+
+// Tabs 切換
+document.getElementById('btnMonthlyAmount')?.addEventListener('click', () => {
+  monthlyMode = 'amount';
+  document.getElementById('btnMonthlyAmount').classList.add('active');
+  document.getElementById('btnMonthlyPercent').classList.remove('active');
+  if (filteredTrades.length) renderThaMonthlyGrowth(filteredTrades);
+});
+
+document.getElementById('btnMonthlyPercent')?.addEventListener('click', () => {
+  monthlyMode = 'percent';
+  document.getElementById('btnMonthlyPercent').classList.add('active');
+  document.getElementById('btnMonthlyAmount').classList.remove('active');
+  if (filteredTrades.length) renderThaMonthlyGrowth(filteredTrades);
+});
+
+// ==================== DATE RANGE SLIDER ====================
+function initDateRangeSlider(trades) {
+  if (!trades || !trades.length) return;
+
+  // 找出最早同最晚日期
+  const times = trades
+    .filter(t => t.openTime)
+    .map(t => t.openTime.getTime());
+
+  if (!times.length) return;
+
+  const minTime = Math.min(...times);
+  const maxTime = Math.max(...times);
+
+  dateRange.start = new Date(minTime);
+  dateRange.end = new Date(maxTime);
+
+  // 設定 slider
+  const startSlider = document.getElementById('dateRangeStart');
+  const endSlider = document.getElementById('dateRangeEnd');
+
+  startSlider.min = 0;
+  startSlider.max = 1000;
+  startSlider.value = 0;
+
+  endSlider.min = 0;
+  endSlider.max = 1000;
+  endSlider.value = 1000;
+
+  // 顯示日期
+  document.getElementById('sliderMinDate').textContent = formatDate(dateRange.start);
+  document.getElementById('sliderMaxDate').textContent = formatDate(dateRange.end);
+  updateRangeLabels();
+
+  // 事件
+  startSlider.oninput = () => {
+    if (+startSlider.value > +endSlider.value) {
+      startSlider.value = endSlider.value;
+    }
+    updateDateRangeFromSlider();
+  };
+
+  endSlider.oninput = () => {
+    if (+endSlider.value < +startSlider.value) {
+      endSlider.value = startSlider.value;
+    }
+    updateDateRangeFromSlider();
+  };
+}
+
+function updateDateRangeFromSlider() {
+  const startSlider = document.getElementById('dateRangeStart');
+  const endSlider = document.getElementById('dateRangeEnd');
+
+  const times = allTrades
+    .filter(t => t.openTime)
+    .map(t => t.openTime.getTime());
+
+  if (!times.length) return;
+
+  const minTime = Math.min(...times);
+  const maxTime = Math.max(...times);
+  const range = maxTime - minTime;
+
+  const startPct = startSlider.value / 1000;
+  const endPct = endSlider.value / 1000;
+
+  dateRange.start = new Date(minTime + range * startPct);
+  dateRange.end = new Date(minTime + range * endPct);
+
+  updateRangeLabels();
+  applyDateFilter();
+}
+
+function updateRangeLabels() {
+  document.getElementById('rangeStartLabel').textContent = formatDate(dateRange.start);
+  document.getElementById('rangeEndLabel').textContent = formatDate(dateRange.end);
+}
+
+function formatDate(d) {
+  if (!d) return '-';
+  return d.toISOString().slice(0, 10);
+}
+
+function applyDateFilter() {
+  if (!allTrades.length) return;
+
+  filteredTrades = allTrades.filter(t => {
+    if (!t.openTime) return false;
+    return t.openTime >= dateRange.start && t.openTime <= dateRange.end;
+  });
+
+  if (filteredTrades.length === 0) {
+    document.getElementById('tha-status').innerHTML = '<span class="text-warning">呢個日期範圍內無交易</span>';
+    return;
+  }
+
+  // 建立過濾後嘅 result
+  const filteredResult = {
+    ...lastResult,
+    trades: filteredTrades,
+    totalTrades: filteredTrades.length,
+    totalProfit: filteredTrades.reduce((a, b) => a + b.profit, 0),
+    winTrades: filteredTrades.filter(t => t.profit > 0).length,
+    lossTrades: filteredTrades.filter(t => t.profit <= 0).length
+  };
+  filteredResult.winRate = filteredResult.totalTrades > 0 
+    ? (filteredResult.winTrades / filteredResult.totalTrades * 100) 
+    : 0;
+
+  // 更新基本資料顯示
+  document.getElementById('info-startdate').textContent = 
+    formatDate(dateRange.start) + ' → ' + formatDate(dateRange.end);
+
+  // 重新渲染所有主要區塊
+  renderThaMonthlyGrowth(filteredTrades);
+
+  // 總覽數字
+  document.getElementById('stat-trades').textContent = filteredResult.totalTrades;
+  document.getElementById('stat-winrate').textContent = filteredResult.winRate.toFixed(1) + '%';
+  document.getElementById('stat-profit').textContent = 
+    (filteredResult.totalProfit >= 0 ? '+' : '') + filteredResult.totalProfit.toFixed(2);
+  document.getElementById('stat-profit').className = 
+    'fs-3 fw-bold ' + (filteredResult.totalProfit >= 0 ? 'pos' : 'neg');
+
+  // 圖表
+  if (typeof renderOverviewCharts === 'function') {
+    renderOverviewCharts(filteredResult);
+  }
+  if (typeof renderHeatmap === 'function') {
+    renderHeatmap(filteredResult);
+  }
+  if (typeof renderDrawdown === 'function') {
+    renderDrawdown(filteredResult);
+  }
+  if (typeof renderMfeMae === 'function') {
+    renderMfeMae(filteredResult);
+  }
+  if (typeof renderSymbolMartingale === 'function') {
+    renderSymbolMartingale(filteredResult);
+  }
+}
+
+// Balance Detail 展開/收起
+document.getElementById('btnShowBalanceDetail')?.addEventListener('click', () => {
+  const area = document.getElementById('balanceDetailArea');
+  const body = document.getElementById('balanceDetailBody');
+  if (!area || !body) return;
+
+  if (area.style.display === 'none') {
+    // 顯示
+    let html = '';
+    (window.currentBalanceDetails || []).forEach(r => {
+      const cls = r.amount >= 0 ? 'text-primary' : 'text-danger';
+      const sign = r.amount >= 0 ? '+' : '';
+      html += `
+        <tr>
+          <td>${r.date || '-'}</td>
+          <td>${r.type}</td>
+          <td class="${cls}">${sign}${r.amount.toFixed(2)}</td>
+        </tr>`;
+    });
+    body.innerHTML = html || '<tr><td colspan="3">無記錄</td></tr>';
+    area.style.display = 'block';
+  } else {
+    // 收起
+    area.style.display = 'none';
+  }
+});
+function eaExtOk(file, ext) {
+  return file && String(file.name || '').toLowerCase().endsWith(ext);
+}
+function eaAllowSet(list) {
+  const arr = Array.isArray(list) ? list.map(x => String(x || '').trim()).filter(Boolean) : [];
+  return arr.length ? new Set(arr) : null;
+}
+async function eaAnalysisByName(name) {
+  const n = String(name || '').trim();
+  if (!n || typeof db === 'undefined' || !db) return [];
+  try {
+    const q = await db.collection('eaCatalog').where('name', '==', n).limit(1).get();
+    if (q.empty) return [];
+    const a = (q.docs[0].data() || {}).analysis;
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function applyThaAnalysisMenu(list) {
+  const allow = eaAllowSet(list);
+  let first = null;
+  document.querySelectorAll('#analysisMenu button[data-block]').forEach(btn => {
+    const id = btn.getAttribute('data-block');
+    if (id === 'live-positions') return;
+    const show = !allow || allow.has(id);
+    btn.style.display = show ? '' : 'none';
+    if (!show) btn.classList.remove('active');
+    if (show && !first) first = btn;
+  });
+  const active = document.querySelector('#analysisMenu button.active[data-block]');
+  if (active && active.style.display !== 'none' && active.getAttribute('data-block') !== 'live-positions') return;
+  if (!first) return;
+  document.querySelectorAll('.analysis-block').forEach(b => b.classList.remove('active'));
+  first.classList.add('active');
+  const block = document.getElementById('block-' + first.getAttribute('data-block'));
+  if (block) block.classList.add('active');
+}
+// 基本資料：雙 ➕ + Profit by Symbol
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t) return;
+    if (t.id === 'btnProfitBySymbol') {
+    window.profitBySymbolMode = !window.profitBySymbolMode;
+    t.classList.toggle('active', window.profitBySymbolMode);
+    const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+    if (res) renderAccountBars(res);
+    return;
+  }
+  if (!t.classList || !t.classList.contains('btn-bal-plus')) return;
+  const filter = t.getAttribute('data-bal-filter');
+  const area = document.getElementById('balanceDetailArea');
+  const body = document.getElementById('balanceDetailBody');
+  const title = document.getElementById('balanceDetailTitle');
+  if (!area || !body) return;
+  if (area.style.display === 'block' && area.getAttribute('data-filter') === filter) {
+    area.style.display = 'none';
+    area.removeAttribute('data-filter');
+    return;
+  }
+  const rows = window.currentBalanceDetails || [];
+  const filtered = rows.filter(r => {
+    const amt = Number(r.amount) || 0;
+    if (filter === 'deposit') return amt > 0;
+    if (filter === 'withdraw') return amt < 0;
+    return true;
+  });
+  body.innerHTML = filtered.map(r => {
+    const cls = r.amount >= 0 ? 'text-primary' : 'text-danger';
+    const sign = r.amount >= 0 ? '+' : '';
+    return `<tr><td>${r.date || '-'}</td><td>${r.type || '-'}</td>
+      <td class="${cls}">${sign}${Number(r.amount).toFixed(2)}</td></tr>`;
+  }).join('') || '<tr><td colspan="3">無記錄</td></tr>';
+  area.style.display = 'block';
+  area.setAttribute('data-filter', filter);
+  if (title) title.textContent = filter === 'deposit' ? 'Sub Deposits 詳細' : 'Withdrawals 詳細';
+});
+
+function thaRptApplyTpl(v) {
+  const on = {
+    board: ['cover','snap','curve','dd','mgLayer'],
+    analyst: ['cover','snap','curve','stats','symbol','mgLayer','mfe','heat','dd','closed'],
+    audit: ['cover','snap','curve','stats','symbol','mgLayer','mfe','heat','dd','closed']
+  }[v] || [];
+  document.querySelectorAll('#thaRptChaps [data-chap]').forEach(c => {
+    c.checked = on.includes(c.getAttribute('data-chap'));
+  });
+  const all = document.getElementById('thaRptShowAll');
+  if (all) all.checked = (v === 'analyst' || v === 'audit');
+}
+
+function thaRptBindOnce() {
+  const box = document.getElementById('thaReportBox');
+  if (!box || box._bound) return;
+  box._bound = true;
+  document.getElementById('thaRptTpl')?.addEventListener('change', e => thaRptApplyTpl(e.target.value));
+  document.getElementById('thaRptShowAll')?.addEventListener('change', e => {
+    if (!e.target.checked) return;
+    document.querySelectorAll('#thaRptChaps [data-chap]').forEach(c => {
+      const k = c.getAttribute('data-chap');
+      c.checked = k !== 'swot' && k !== 'mgGroup';
+    });
+  });
+  document.getElementById('thaRptCancel')?.addEventListener('click', () => { box.style.display = 'none'; });
+  document.getElementById('thaRptGo')?.addEventListener('click', () => {
+    const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+    if (!res) return alert('請先完成分析');
+    const signalId = (document.getElementById('thaRptSignalId')?.value || '').trim();
+    if (!signalId) return alert('封面要有 Signal ID');
+    const ch = {};
+    document.querySelectorAll('#thaRptChaps [data-chap]').forEach(c => {
+      ch[c.getAttribute('data-chap')] = !!c.checked;
+    });
+    exportThaPdf(res, {
+      template: document.getElementById('thaRptTpl')?.value || 'analyst',
+      cover: {
+        signalId,
+        name: document.getElementById('thaRptName')?.value || '',
+        broker: document.getElementById('thaRptBroker')?.value || '',
+        owner: document.getElementById('thaRptOwner')?.value || ''
+      },
+      ch,
+      basic: !!(ch.snap || ch.stats),
+      monthly: !!ch.curve,
+      symbol: !!ch.symbol
+    });
+  });
+}
+thaRptBindOnce();
+  
+function exportThaPdf(result, opts) {
+  opts = opts || { basic: true, monthly: true, symbol: true };
+  const ch = opts.ch || {
+    cover: true,
+    snap: opts.basic !== false,
+    curve: !!opts.monthly,
+    stats: opts.basic !== false,
+    symbol: !!opts.symbol,
+    mgLayer: true,
+    mgGroup: false,
+    mfe: true,
+    heat: true,
+    dd: true,
+    swot: false,
+    closed: true
+  };
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert('jsPDF 未載入，請刷新頁面後再試');
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  let y = 40;
+  const need = (h) => {
+    if (y + h > 780) { doc.addPage(); y = 40; }
+  };
+  const line = (t, s = 11) => {
+    doc.setFontSize(s);
+    const lines = doc.splitTextToSize(String(t ?? ''), 520);
+    need(lines.length * (s + 4));
+    doc.text(lines, 40, y);
+    y += lines.length * (s + 4);
+  };
+  const addCanvas = (id, h) => {
+    const el = document.getElementById(id);
+    if (!el || typeof el.toDataURL !== 'function') {
+      line('（未有圖 ' + id + ' — 請先開過該 THA tab）', 9);
+      return;
+    }
+    try {
+      const img = el.toDataURL('image/png', 0.92);
+      const w = 515;
+      const hh = h || 200;
+      need(hh + 8);
+      doc.addImage(img, 'PNG', 40, y, w, hh);
+      y += hh + 10;
+    } catch (e) {
+      line('（截圖失敗 ' + id + '）', 9);
+    }
+  };
+  const cover = opts.cover || {};
+  const sid = cover.signalId || window.thaSignalId || '—';
+  const gen = new Date().toLocaleString('zh-HK', { hour12: false });
+  const stamp = () => {
+    doc.setFontSize(8);
+    doc.text('TSS Signal Helper  #' + sid + '  ·  ' + gen, 40, 820);
+  };
+
+  if (ch.cover !== false) {
+    line('TSS Signal Helper', 18);
+    line('Trade History Report', 12);
+    line('Signal ID: ' + sid, 16);
+    if (cover.name) line('Signal Name: ' + cover.name);
+    if (cover.broker) line('Broker / AC: ' + cover.broker);
+    if (cover.owner) line('Owner: ' + cover.owner);
+    line('Template: ' + (opts.template || 'analyst'));
+    line('CSV: ' + (document.getElementById('info-csv')?.textContent || window.thaLoadedCsvName || '-'));
+    line('Period: ' + (document.getElementById('info-startdate')?.textContent || '-'));
+    line('Initial Deposit: $' + Number(result.initial_balance || 0).toFixed(2));
+    line('Generated: ' + gen);
+    line('Not investment advice · RAW excluded');
+    line('--------------------------------');
+    stamp();
+  }
+
+  if (ch.snap || ch.stats) {
+    doc.addPage(); y = 40;
+    line('1 / 3  Snapshot + Statistics', 14);
+    const p = Number(result.totalProfit || 0);
+    const dep = Number(result.initial_balance || 0);
+    const pct = dep ? (p / dep * 100) : 0;
+    line('Profit: ' + (p >= 0 ? '+' : '') + p.toFixed(2) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)');
+    line('WinRate: ' + Number(result.winRate || 0).toFixed(1) + '%');
+    line('Trades: ' + (result.totalTrades || 0) + '  Win ' + (result.winTrades || 0) + '  Loss ' + (result.lossTrades || 0));
+    line('Max DD: ' + Number(result.max_dd_pct || 0).toFixed(2) + '%  ($' + Number(result.max_dd_money || 0).toFixed(2) + ')');
+    line('Avg Win: ' + Number(result.avgWin || 0).toFixed(2) + '   Avg Loss: ' + Number(result.avgLoss || 0).toFixed(2));
+    line('Max Win: ' + Number(result.maxWin || 0).toFixed(2) + '   Max Loss: ' + Number(result.maxLoss || 0).toFixed(2));
+    line('Final Balance: $' + Number(result.finalBalance || 0).toFixed(2));
+    stamp();
+  }
+
+  if (ch.curve) {
+    doc.addPage(); y = 40;
+    line('2  Cumulative + Monthly', 14);
+    addCanvas('cumProfitChart', 210);
+    try {
+      const map = {};
+      (result.trades || []).forEach(t => {
+        const d = t.openTime instanceof Date ? t.openTime : null;
+        if (!d) return;
+        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        map[key] = (map[key] || 0) + (Number(t.profit) || 0);
+      });
+      Object.keys(map).sort().forEach(k => {
+        const v = map[k];
+        line(k + ': ' + (v >= 0 ? '+' : '') + v.toFixed(2), 10);
+      });
+    } catch (e) {}
+    stamp();
+  }
+
+  if (ch.symbol) {
+    line('4  Symbol Profit', 14);
+    Object.entries(result.bySymbol || {}).sort((a, b) =>
+      (b[1].total_profit || 0) - (a[1].total_profit || 0)
+    ).forEach(([s, v]) => {
+      line(s + ': ' + Number(v.total_profit || 0).toFixed(2) + '  (' + (v.deals || 0) + ')', 10);
+    });
+    if (!result.bySymbol) {
+      const map = {};
+      (result.trades || []).forEach(t => {
+        const s = t.symbol || '?';
+        if (!map[s]) map[s] = { profit: 0, n: 0 };
+        map[s].profit += Number(t.profit) || 0; map[s].n++;
+      });
+      Object.entries(map).forEach(([s, v]) => line(s + ': ' + v.profit.toFixed(2) + ' (' + v.n + ')', 10));
+    }
+  }
+
+  if (ch.mgLayer) {
+    doc.addPage(); y = 40;
+    line('5  Martingale layers', 14);
+    line('舊單 Max*=0 只代表無 track，唔好當風險係 0', 9);
+    const dumpSide = (side, list) => {
+      line(side, 12);
+      if (!list.length) { line('(無單)', 10); return; }
+      if (typeof groupMartingaleSets !== 'function' || typeof aggregateMartinLayers !== 'function') {
+        line('搵唔到馬丁函數', 10); return;
+      }
+      const groups = groupMartingaleSets(list);
+      const { layers, groupCount } = aggregateMartinLayers(groups, 'lot');
+      line('組數 ' + groupCount + '  單數 ' + list.length, 10);
+      line('層  Trades  WR%  SUM Profit  Cum', 10);
+      let cum = 0;
+      (layers || []).forEach(L => {
+        cum += Number(L.profit || L.sumProfit || 0);
+        const wr = Number(L.winRate || 0).toFixed(1);
+        const pr = Number(L.profit != null ? L.profit : L.sumProfit || 0).toFixed(2);
+        const n = L.trades || L.count || L.n || 0;
+        const lv = L.layer != null ? L.layer : L.level;
+        line(String(lv) + '   ' + n + '   ' + wr + '   ' + pr + '   ' + cum.toFixed(2), 10);
+      });
+    };
+    const trades = result.trades || [];
+    dumpSide('BUY', trades.filter(t => t.type === 'buy'));
+    dumpSide('SELL', trades.filter(t => t.type === 'sell'));
+    stamp();
+  }
+
+  if (ch.mgGroup) {
+    line('6  Martingale groups（摘要）', 14);
+    line('每組明細以畫面「② 每組」為準；PDF 先出組數。', 9);
+  }
+
+  if (ch.mfe) {
+    doc.addPage(); y = 40;
+    line('7  MFE / MAE', 14);
+    addCanvas('mfeMaeMainChart', 200);
+    addCanvas('mfeMaeHoldingChart', 160);
+    stamp();
+  }
+  if (ch.heat) {
+    line('8  Heat Map', 14);
+    addCanvas('heatmapChart', 180);
+  }
+  if (ch.dd) {
+    doc.addPage(); y = 40;
+    line('9  Drawdown', 14);
+    addCanvas('ddEquityChart', 190);
+    addCanvas('ddBalanceChart', 190);
+    stamp();
+  }
+  if (ch.swot) {
+    line('10  SWOT（未啟用）', 14);
+    line('標準 SWOT + TOWS 未定稿，本頁留位。', 10);
+  }
+  if (ch.closed) {
+    doc.addPage(); y = 40;
+    line('11  Closed summary（最近 40，非 RAW）', 14);
+    const rows = (result.trades || []).slice(-40).reverse();
+    rows.forEach(t => {
+      const pr = Number(t.profit || 0);
+      line(
+        String(t.ticket || '') + '  ' + (t.symbol || '') + '  ' + (t.type || '') + '  ' +
+        (pr >= 0 ? '+' : '') + pr.toFixed(2) + '  ' + String(t.comment || '').slice(0, 24),
+        9
+      );
+    });
+    stamp();
+  }
+
+  stamp();
+  doc.save('THA_Report_' + String(sid).replace(/[^\w-]/g, '_') + '.pdf');
+  alert('✅ 已匯出 PDF（圖要先喺 THA 開過對應 tab 先有 canvas）');
+}
+function getThaTradesForRaw() {
+  if (typeof filteredTrades !== 'undefined' && filteredTrades && filteredTrades.length) {
+    return filteredTrades;
+  }
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  return (res && res.trades) ? res.trades : [];
+}
+
+function fmtNum(n, d) {
+  if (n == null || isNaN(n)) return '';
+  const x = Number(n);
+  return (d != null ? x.toFixed(d) : String(x));
+}
+
+/** Amount / Count：type × lots → 各 Symbol 欄 + Subtotal */
+function buildPivotTypeLotsSymbol(trades, valueMode) {
+  // valueMode: 'amount' | 'count'
+  const symbols = [...new Set(trades.map(t => t.symbol || 'UNKNOWN'))].sort();
+  const types = ['buy', 'sell'];
+  // map[type][lotsKey][symbol] = value
+  const map = {};
+  types.forEach(ty => { map[ty] = {}; });
+
+  trades.forEach(t => {
+    const ty = (t.type === 'sell') ? 'sell' : 'buy';
+    const lotsKey = Number(t.lots || 0).toFixed(2).replace(/\.?0+$/, match => match === '.' ? '' : '') || '0';
+    // keep 2 decimal key stable
+    const lk = Number(t.lots || 0).toFixed(2);
+    const sym = t.symbol || 'UNKNOWN';
+    if (!map[ty][lk]) map[ty][lk] = {};
+    if (!map[ty][lk][sym]) map[ty][lk][sym] = 0;
+    if (valueMode === 'count') map[ty][lk][sym] += 1;
+    else map[ty][lk][sym] += (t.profit || 0);
+  });
+
+  const title = valueMode === 'count' ? 'Pivot Table Count' : 'Pivot Table Amount';
+  const metric = valueMode === 'count' ? 'COUNT' : 'SUM(netProfit)';
+
+  let html = `<div class="fw-semibold mb-2">${title}</div>
+  <div class="table-responsive" style="max-height:520px;overflow:auto;">
+  <table class="table table-sm table-bordered bg-white mb-0" style="font-size:0.78rem;">
+    <thead class="table-light" style="position:sticky;top:0;z-index:1;">
+      <tr>
+        <th colspan="2">Metric →</th>
+        <th colspan="${symbols.length + 1}" class="text-center">${metric}</th>
+      </tr>
+      <tr>
+        <th>type</th><th>lots</th>
+        ${symbols.map(s => `<th class="text-end">${s}</th>`).join('')}
+        <th class="text-end">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  const colTotals = {};
+  symbols.forEach(s => colTotals[s] = 0);
+  let grand = 0;
+
+  types.forEach(ty => {
+    const lotsKeys = Object.keys(map[ty]).sort((a, b) => Number(a) - Number(b));
+    if (!lotsKeys.length) return;
+    lotsKeys.forEach((lk, idx) => {
+      let rowSum = 0;
+      let cells = '';
+      symbols.forEach(s => {
+        const v = map[ty][lk][s];
+        if (v == null || v === 0) {
+          cells += '<td></td>';
+        } else {
+          const cls = valueMode === 'amount' ? (v >= 0 ? 'text-primary' : 'text-danger') : 'text-primary';
+          cells += `<td class="text-end ${cls}">${valueMode === 'count' ? v : fmtNum(v, 2)}</td>`;
+          rowSum += v;
+          colTotals[s] += v;
+        }
+      });
+      grand += rowSum;
+      const typeCell = idx === 0
+        ? `<td rowspan="${lotsKeys.length}" class="align-middle fw-semibold">${ty}</td>`
+        : '';
+      html += `<tr>
+        ${typeCell}
+        <td>${lk}</td>
+        ${cells}
+        <td class="text-end fw-semibold text-primary">${valueMode === 'count' ? rowSum : fmtNum(rowSum, 2)}</td>
+      </tr>`;
+    });
+  });
+
+  // Total row
+  html += `<tr class="table-light fw-semibold">
+    <td colspan="2">Total (Sum)</td>
+    ${symbols.map(s => {
+      const v = colTotals[s];
+      if (!v) return '<td></td>';
+      const cls = valueMode === 'amount' ? (v >= 0 ? 'text-primary' : 'text-danger') : 'text-primary';
+      return `<td class="text-end ${cls}">${valueMode === 'count' ? v : fmtNum(v, 2)}</td>`;
+    }).join('')}
+    <td class="text-end text-primary">${valueMode === 'count' ? grand : fmtNum(grand, 2)}</td>
+  </tr>`;
+
+  html += '</tbody></table></div>';
+  return html;
+}
+
+/** Count Gain/Loss：symbol → lots → type，Profit Trades / Loss Trades */
+function buildPivotGainLoss(trades) {
+  // map[symbol][lots][type] = { win, loss }
+  const map = {};
+  trades.forEach(t => {
+    const sym = t.symbol || 'UNKNOWN';
+    const lk = Number(t.lots || 0).toFixed(2);
+    const ty = (t.type === 'sell') ? 'sell' : 'buy';
+    if (!map[sym]) map[sym] = {};
+    if (!map[sym][lk]) map[sym][lk] = { buy: { win: 0, loss: 0 }, sell: { win: 0, loss: 0 } };
+    if ((t.profit || 0) > 0) map[sym][lk][ty].win += 1;
+    else if ((t.profit || 0) < 0) map[sym][lk][ty].loss += 1;
+  });
+
+  const symbols = Object.keys(map).sort();
+  let html = `<div class="fw-semibold mb-2">Pivot Table Count Gain Loss</div>
+  <div class="table-responsive" style="max-height:520px;overflow:auto;">
+  <table class="table table-sm table-bordered bg-white mb-0" style="font-size:0.78rem;">
+    <thead class="table-light" style="position:sticky;top:0;z-index:1;">
+      <tr>
+        <th>symbol</th><th>lots</th><th>type</th>
+        <th class="text-end">Profit Trades</th>
+        <th class="text-end">Loss Trades</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  let totalWin = 0, totalLoss = 0;
+
+  symbols.forEach(sym => {
+    const lotsKeys = Object.keys(map[sym]).sort((a, b) => Number(a) - Number(b));
+    // count rows for rowspan
+    let rowCount = 0;
+    lotsKeys.forEach(lk => {
+      ['buy', 'sell'].forEach(ty => {
+        const c = map[sym][lk][ty];
+        if (c.win + c.loss > 0) rowCount += 1;
+      });
+      rowCount += 1; // subtotal per lots
+    });
+
+    let firstSym = true;
+    lotsKeys.forEach(lk => {
+      const typesPresent = ['buy', 'sell'].filter(ty => (map[sym][lk][ty].win + map[sym][lk][ty].loss) > 0);
+      let lotWin = 0, lotLoss = 0;
+      let firstLot = true;
+      const lotRowspan = typesPresent.length + 1; // + subtotal
+
+      typesPresent.forEach(ty => {
+        const c = map[sym][lk][ty];
+        lotWin += c.win;
+        lotLoss += c.loss;
+        totalWin += c.win;
+        totalLoss += c.loss;
+        html += `<tr>
+          ${firstSym ? `<td rowspan="${rowCount}" class="align-middle fw-semibold">${sym}</td>` : ''}
+          ${firstLot ? `<td rowspan="${lotRowspan}" class="align-middle">${lk}</td>` : ''}
+          <td>${ty}</td>
+          <td class="text-end text-primary">${c.win || ''}</td>
+          <td class="text-end text-danger">${c.loss || ''}</td>
+        </tr>`;
+        firstSym = false;
+        firstLot = false;
+      });
+      // lots subtotal
+      html += `<tr class="table-light">
+        ${firstSym ? `<td rowspan="${rowCount}" class="align-middle fw-semibold">${sym}</td>` : ''}
+        ${firstLot ? `<td rowspan="${lotRowspan}" class="align-middle">${lk}</td>` : ''}
+        <td class="fw-semibold">Subtotal</td>
+        <td class="text-end fw-semibold text-primary">${lotWin}</td>
+        <td class="text-end fw-semibold text-danger">${lotLoss}</td>
+      </tr>`;
+      firstSym = false;
+    });
+  });
+
+  html += `<tr class="table-light fw-semibold">
+    <td colspan="3">Total (Sum)</td>
+    <td class="text-end text-primary">${totalWin}</td>
+    <td class="text-end text-danger">${totalLoss}</td>
+  </tr></tbody></table></div>`;
+  return html;
+}
+
+/** Symbol 簡單一覽 */
+function buildPivotBySymbol(trades) {
+  const map = {};
+  trades.forEach(t => {
+    const s = t.symbol || 'UNKNOWN';
+    if (!map[s]) map[s] = { amount: 0, count: 0, buy: 0, sell: 0, win: 0, loss: 0 };
+    map[s].amount += (t.profit || 0);
+    map[s].count += 1;
+    if (t.type === 'buy') map[s].buy += 1; else map[s].sell += 1;
+    if ((t.profit || 0) > 0) map[s].win += 1;
+    else if ((t.profit || 0) < 0) map[s].loss += 1;
+  });
+  const rows = Object.keys(map).sort().map(s => ({ symbol: s, ...map[s] }));
+  let html = `<div class="fw-semibold mb-2">Pivot by Symbol</div>
+  <div class="table-responsive"><table class="table table-sm table-bordered bg-white" style="font-size:0.85rem;">
+  <thead class="table-light"><tr>
+    <th>Symbol</th><th class="text-end">Profit</th><th class="text-end">Count</th>
+    <th class="text-end">Buy</th><th class="text-end">Sell</th>
+    <th class="text-end">Win</th><th class="text-end">Loss</th><th class="text-end">Win%</th>
+  </tr></thead><tbody>`;
+  rows.forEach(r => {
+    const wr = r.count ? (r.win / r.count * 100) : 0;
+    html += `<tr>
+      <td>${r.symbol}</td>
+      <td class="text-end ${r.amount>=0?'text-primary':'text-danger'}">${fmtNum(r.amount,2)}</td>
+      <td class="text-end">${r.count}</td>
+      <td class="text-end">${r.buy}</td>
+      <td class="text-end">${r.sell}</td>
+      <td class="text-end text-primary">${r.win}</td>
+      <td class="text-end text-danger">${r.loss}</td>
+      <td class="text-end">${wr.toFixed(1)}%</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function renderPivot(mode) {
+  mode = mode || 'amount';
+  const trades = getThaTradesForRaw();
+  const pivotArea = document.getElementById('pivotArea');
+  const rawArea = document.getElementById('rawArea');
+  if (!pivotArea) return;
+  if (rawArea) rawArea.style.display = 'none';
+  pivotArea.style.display = '';
+
+  document.querySelectorAll('[data-pivot]').forEach(b => {
+    const on = b.getAttribute('data-pivot') === mode;
+    b.classList.toggle('btn-primary', on);
+    b.classList.toggle('btn-outline-primary', !on);
+  });
+  const rawBtn = document.getElementById('btnShowRaw');
+  if (rawBtn) {
+    rawBtn.classList.remove('btn-primary');
+    rawBtn.classList.add('btn-secondary');
+  }
+
+  if (!trades.length) {
+    pivotArea.innerHTML = '<p class="text-muted">無交易資料（請先分析 CSV）</p>';
+    return;
+  }
+
+  if (mode === 'amount') pivotArea.innerHTML = buildPivotTypeLotsSymbol(trades, 'amount');
+  else if (mode === 'count') pivotArea.innerHTML = buildPivotTypeLotsSymbol(trades, 'count');
+  else if (mode === 'gl') pivotArea.innerHTML = buildPivotGainLoss(trades);
+  else pivotArea.innerHTML = buildPivotBySymbol(trades);
+}
+
+// ---- RAW filters + sort + col/row highlight ----
+const RAW_COL_DEFS = [
+  { key: 'openTimeStr', label: 'Open' },
+  { key: 'closeTimeStr', label: 'Close' },
+  { key: 'symbol', label: 'Symbol' },
+  { key: 'type', label: 'B/S' },
+  { key: 'lots', label: 'Lots' },
+  { key: 'openPrice', label: 'OpenPx' },
+  { key: 'closePrice', label: 'ClosePx' },
+  { key: 'commission', label: 'Commission' },
+  { key: 'swap', label: 'Swap' },
+  { key: 'pips', label: 'Pips' },
+  { key: 'profit', label: 'Profit' },
+  { key: 'maxProfit', label: 'MaxProfit' },
+  { key: 'maxPips', label: 'MaxPips' },
+  { key: 'maxLoss', label: 'MaxLoss' },
+  { key: 'maxLossPips', label: 'MaxLossPips' },
+  { key: 'magic', label: 'Magic' },
+  { key: 'comment', label: 'Comment' },
+  { key: 'holdingStr', label: 'Holding' },
+  { key: 'holdingHours', label: 'Holding(h)' }
+];
+
+let rawSortKey = 'openTimeStr';
+let rawSortDir = 1;
+window.rawFilters = window.rawFilters || { symbols: [], magics: [], comments: [], types: [] };
+
+function loadRawUiPrefs() {
+  try {
+    window.rawHiddenCols = JSON.parse(localStorage.getItem('rawHiddenCols') || '[]');
+    if (!Array.isArray(window.rawHiddenCols)) window.rawHiddenCols = [];
+  } catch (e) { window.rawHiddenCols = []; }
+  try {
+    window.rawColColors = JSON.parse(localStorage.getItem('rawColColors') || '{}') || {};
+  } catch (e) { window.rawColColors = {}; }
+  try {
+    window.rawRowColors = JSON.parse(localStorage.getItem('rawRowColors') || '{}') || {};
+  } catch (e) { window.rawRowColors = {}; }
+}
+function saveRawUiPrefs() {
+  localStorage.setItem('rawHiddenCols', JSON.stringify(window.rawHiddenCols || []));
+  localStorage.setItem('rawColColors', JSON.stringify(window.rawColColors || {}));
+  localStorage.setItem('rawRowColors', JSON.stringify(window.rawRowColors || {}));
+}
+loadRawUiPrefs();
+
+function rawTradeKey(t) {
+  return [t.openTimeStr, t.closeTimeStr, t.symbol, t.type, t.lots, t.profit, t.magic, t.comment].join('|');
+}
+
+/** #rrggbb → {r,g,b} */
+function hexToRgb(hex) {
+  if (!hex || typeof hex !== 'string') return null;
+  let h = hex.replace('#', '').trim();
+  if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  if (h.length !== 6) return null;
+  const n = parseInt(h, 16);
+  if (isNaN(n)) return null;
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+/** 混合兩色（各 50%），回 rgba 字串；只有一邊就淡底 */
+function blendCellBg(rowHex, colHex) {
+  const a = hexToRgb(rowHex);
+  const b = hexToRgb(colHex);
+  if (a && b) {
+    const r = Math.round((a.r + b.r) / 2);
+    const g = Math.round((a.g + b.g) / 2);
+    const bl = Math.round((a.b + b.b) / 2);
+    return `rgba(${r},${g},${bl},0.55)`;
+  }
+  if (a) return `rgba(${a.r},${a.g},${a.b},0.28)`;
+  if (b) return `rgba(${b.r},${b.g},${b.b},0.28)`;
+  return '';
+}
+
+function getRawFilteredTrades() {
+  let trades = getThaTradesForRaw().slice();
+  const f = window.rawFilters || {};
+  if (f.symbols && f.symbols.length) trades = trades.filter(t => f.symbols.includes(t.symbol));
+  if (f.magics && f.magics.length) trades = trades.filter(t => f.magics.includes(String(t.magic || '')));
+  if (f.comments && f.comments.length) trades = trades.filter(t => f.comments.includes(String(t.comment || '')));
+  if (f.types && f.types.length) trades = trades.filter(t => f.types.includes(t.type));
+  return trades;
+}
+
+function visibleRawCols() {
+  const hidden = new Set(window.rawHiddenCols || []);
+  return RAW_COL_DEFS.filter(c => !hidden.has(c.key));
+}
+
+function renderRawFilterBar(allTrades) {
+  const symbols = [...new Set(allTrades.map(t => t.symbol || ''))].filter(Boolean).sort();
+  const magics = [...new Set(allTrades.map(t => String(t.magic || '')))].filter(Boolean).sort();
+  const comments = [...new Set(allTrades.map(t => String(t.comment || '')))].filter(Boolean).sort();
+  const f = window.rawFilters || {};
+
+  function multiSelect(id, label, options, selected) {
+    const opts = options.map(o => {
+      const sel = (selected || []).includes(o) ? 'selected' : '';
+      return `<option value="${String(o).replace(/"/g, '&quot;')}" ${sel}>${o}</option>`;
+    }).join('');
+    return `<div class="me-2 mb-2">
+      <label class="form-label small mb-0 fw-semibold">${label}</label>
+      <select id="${id}" class="form-select form-select-sm raw-multi" multiple style="min-width:120px;max-height:90px;">${opts}</select>
+      <div class="small text-muted">可多選 · Ctrl/Cmd</div>
+    </div>`;
+  }
+
+  const hidden = window.rawHiddenCols || [];
+  let hiddenBar = '';
+  if (hidden.length) {
+    const items = hidden.map(k => {
+      const def = RAW_COL_DEFS.find(c => c.key === k);
+      const label = def ? def.label : k;
+      return `<label><input type="checkbox" class="raw-restore-col" data-key="${k}"> ${label}</label>`;
+    }).join('');
+    hiddenBar = `<div class="raw-hidden-bar mb-2 p-2 border rounded bg-white">
+      <span class="fw-semibold me-2">已隱藏欄（Tick 加返）：</span>${items}
+      <button type="button" class="btn btn-sm btn-outline-secondary ms-2" id="btnRawShowAllCols">全部顯示</button>
+    </div>`;
+  }
+
+  return `<div class="d-flex flex-wrap align-items-end mb-2 p-2 border rounded bg-light" id="rawFilterBar">
+    ${multiSelect('rawFilterSymbol', 'Symbol', symbols, f.symbols || [])}
+    ${multiSelect('rawFilterMagic', 'Magic Number', magics, f.magics || [])}
+    ${multiSelect('rawFilterComment', 'Comment', comments, f.comments || [])}
+    ${multiSelect('rawFilterType', 'Buy / Sell', ['buy', 'sell'], f.types || [])}
+    <div class="mb-2 d-flex gap-2">
+      <button type="button" class="btn btn-sm btn-primary" id="btnRawApplyFilter">套用 Filter</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="btnRawClearFilter">清除 Filter</button>
+      <button type="button" class="btn btn-sm btn-outline-danger" id="btnRawResetUi">重設欄位/顏色</button>
+    </div>
+  </div>${hiddenBar}`;
+}
+
+function readRawFiltersFromDom() {
+  function selected(id) {
+    const el = document.getElementById(id);
+    if (!el) return [];
+    return [...el.selectedOptions].map(o => o.value);
+  }
+  window.rawFilters = {
+    symbols: selected('rawFilterSymbol'),
+    magics: selected('rawFilterMagic'),
+    comments: selected('rawFilterComment'),
+    types: selected('rawFilterType')
+  };
+}
+
+function cellValue(t, key) {
+  const v = t[key];
+  if (key === 'lots' || key === 'holdingHours') return Number(v || 0).toFixed(2);
+  if (key === 'pips' || key === 'maxPips' || key === 'maxLossPips') return Number(v || 0).toFixed(1);
+  if (key === 'profit' || key === 'maxProfit' || key === 'maxLoss' || key === 'commission' || key === 'swap') {
+    return Number(v || 0).toFixed(2);
+  }
+  if (key === 'openPrice' || key === 'closePrice') return Number(v || 0);
+  if (key === 'comment' || key === 'holdingStr') return String(v || '').replace(/</g, '&lt;');
+  return v == null || v === '' ? '-' : v;
+}
+
+function swatchHtml(hex, className, dataAttr) {
+  const bg = hex || '#ffffff';
+  return `<span class="raw-color-wrap" title="揀色">
+    <span class="raw-swatch ${className}" style="background:${bg};"></span>
+    <input type="color" value="${bg}" ${dataAttr}>
+  </span>`;
+}
+
+function renderRawTable() {
+  const allTrades = getThaTradesForRaw();
+  const rawArea = document.getElementById('rawArea');
+  const pivotArea = document.getElementById('pivotArea');
+  if (!rawArea) return;
+  if (pivotArea) pivotArea.style.display = 'none';
+  rawArea.style.display = '';
+
+  document.querySelectorAll('[data-pivot]').forEach(b => {
+    b.classList.remove('btn-primary');
+    b.classList.add('btn-outline-primary');
+  });
+  const rawBtn = document.getElementById('btnShowRaw');
+  if (rawBtn) {
+    rawBtn.classList.add('btn-primary');
+    rawBtn.classList.remove('btn-secondary');
+  }
+
+  if (!allTrades.length) {
+    rawArea.innerHTML = '<p class="text-muted">無交易資料</p>';
+    return;
+  }
+
+  let trades = getRawFilteredTrades();
+  trades = trades.slice().sort((a, b) => {
+    let va = a[rawSortKey], vb = b[rawSortKey];
+    if (typeof va === 'string') va = va.toLowerCase();
+    if (typeof vb === 'string') vb = vb.toLowerCase();
+    if (va == null) va = '';
+    if (vb == null) vb = '';
+    if (va < vb) return -1 * rawSortDir;
+    if (va > vb) return 1 * rawSortDir;
+    return 0;
+  });
+
+  const cols = visibleRawCols();
+  const colColors = window.rawColColors || {};
+  const rowColors = window.rawRowColors || {};
+
+  // Header：# | 行色 | 各欄
+  let headCells = `<th style="width:36px;">#</th><th style="width:22px;" title="行 Highlight">色</th>`;
+  cols.forEach(c => {
+    const arrow = rawSortKey === c.key ? (rawSortDir > 0 ? ' ▲' : ' ▼') : '';
+    const cHex = colColors[c.key] || '';
+    const headBg = cHex ? blendCellBg(null, cHex) : '';
+    headCells += `<th style="white-space:nowrap;background:${headBg}">
+      <span style="cursor:pointer;" onclick="sortRawCol('${c.key}')">${c.label}${arrow}</span>
+      ${swatchHtml(cHex || '#ffffff', 'raw-col-swatch', `data-key="${c.key}" class="raw-col-color-input"`)}
+      <span class="raw-col-x" data-key="${c.key}" title="隱藏此欄">✕</span>
+    </th>`;
+  });
+
+  const body = trades.map((t, i) => {
+    const rk = rawTradeKey(t);
+    const rowHex = rowColors[rk] || '';
+    let tds = `<td class="text-muted">${i + 1}</td>
+      <td>${swatchHtml(rowHex || '#ffffff', 'raw-row-swatch', `data-rk="${rk.replace(/"/g, '&quot;')}" class="raw-row-color-input"`)}</td>`;
+    cols.forEach(c => {
+      const colHex = colColors[c.key] || '';
+      const bg = blendCellBg(rowHex, colHex);
+      let extra = '';
+      if (c.key === 'profit') {
+        const p = Number(t.profit || 0);
+        extra = p >= 0 ? 'text-primary' : 'text-danger';
+      }
+      const align = ['lots', 'openPrice', 'closePrice', 'pips', 'profit', 'maxProfit', 'maxLoss',
+        'commission', 'swap', 'maxPips', 'maxLossPips', 'holdingHours'].includes(c.key) ? 'text-end' : '';
+      tds += `<td class="${align} ${extra}" style="${bg ? 'background:' + bg : ''}">${cellValue(t, c.key)}</td>`;
+    });
+    return `<tr data-rk="${rk.replace(/"/g, '&quot;')}">${tds}</tr>`;
+  }).join('');
+
+  rawArea.innerHTML = renderRawFilterBar(allTrades) +
+    `<div class="small text-muted mb-1">RAW · 12px 色格 · 行+欄重疊自動混色 · ✕隱藏 · 顯示 ${trades.length} / ${allTrades.length} 筆</div>
+  <div style="max-height:75vh;overflow:auto;">
+  <table class="table table-sm table-bordered bg-white mb-0" style="font-size:0.78rem;">
+    <thead class="table-light" style="position:sticky;top:0;z-index:1;">
+      <tr>${headCells}</tr>
+    </thead>
+    <tbody>${body}</tbody>
+  </table></div>`;
+
+  // Filter / reset
+  document.getElementById('btnRawApplyFilter')?.addEventListener('click', () => {
+    readRawFiltersFromDom();
+    renderRawTable();
+  });
+  document.getElementById('btnRawClearFilter')?.addEventListener('click', () => {
+    window.rawFilters = { symbols: [], magics: [], comments: [], types: [] };
+    renderRawTable();
+  });
+  document.getElementById('btnRawResetUi')?.addEventListener('click', () => {
+    window.rawHiddenCols = [];
+    window.rawColColors = {};
+    window.rawRowColors = {};
+    saveRawUiPrefs();
+    renderRawTable();
+  });
+  document.getElementById('btnRawShowAllCols')?.addEventListener('click', () => {
+    window.rawHiddenCols = [];
+    saveRawUiPrefs();
+    renderRawTable();
+  });
+
+  rawArea.querySelectorAll('.raw-restore-col').forEach(cb => {
+    cb.addEventListener('change', () => {
+      if (!cb.checked) return;
+      const key = cb.getAttribute('data-key');
+      window.rawHiddenCols = (window.rawHiddenCols || []).filter(k => k !== key);
+      saveRawUiPrefs();
+      renderRawTable();
+    });
+  });
+
+  rawArea.querySelectorAll('.raw-col-x').forEach(x => {
+    x.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = x.getAttribute('data-key');
+      if (!(window.rawHiddenCols || []).includes(key)) window.rawHiddenCols.push(key);
+      saveRawUiPrefs();
+      renderRawTable();
+    });
+  });
+
+  rawArea.querySelectorAll('.raw-col-color-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const key = inp.getAttribute('data-key');
+      const val = inp.value;
+      if (!window.rawColColors) window.rawColColors = {};
+      if (val === '#ffffff') delete window.rawColColors[key];
+      else window.rawColColors[key] = val;
+      saveRawUiPrefs();
+      renderRawTable();
+    });
+  });
+
+  rawArea.querySelectorAll('.raw-row-color-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const rk = inp.getAttribute('data-rk');
+      const val = inp.value;
+      if (!window.rawRowColors) window.rawRowColors = {};
+      if (val === '#ffffff') delete window.rawRowColors[rk];
+      else window.rawRowColors[rk] = val;
+      saveRawUiPrefs();
+      renderRawTable();
+    });
+  });
+}
+
+function sortRawCol(key) {
+  if (rawSortKey === key) rawSortDir *= -1;
+  else { rawSortKey = key; rawSortDir = 1; }
+  renderRawTable();
+}
+
+document.querySelectorAll('[data-pivot]').forEach(btn => {
+  btn.addEventListener('click', () => renderPivot(btn.getAttribute('data-pivot')));
+});
+document.getElementById('btnShowRaw')?.addEventListener('click', () => renderRawTable());
+
+document.querySelectorAll('#analysisMenu button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#analysisMenu button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.analysis-block').forEach(b => b.classList.remove('active'));
+    document.getElementById('block-' + btn.dataset.block)?.classList.add('active');
+    if (btn.dataset.block === 'rawpivot') {
+      if (typeof renderRawTable === 'function') renderRawTable();
+    }
+    if (btn.dataset.block === 'drawdown') {
+      const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : null;
+      if (res && typeof drawDrawdownCharts === 'function') {
+        requestAnimationFrame(() => requestAnimationFrame(() => drawDrawdownCharts(res)));
+      }
+    }
+    if (btn.dataset.block === 'heatmap' && lastResult && typeof renderHeatmap === 'function') renderHeatmap(lastResult);
+    if (btn.dataset.block === 'mfe-mae' && lastResult && typeof renderMfeMae === 'function') renderMfeMae(lastResult);
+    if (btn.dataset.block === 'symbol-martingale' && lastResult && typeof renderSymbolMartingale === 'function') renderSymbolMartingale(lastResult);
+    if (btn.dataset.block === 'overview' && lastResult && typeof renderOverviewCharts === 'function') renderOverviewCharts(lastResult);
+  });
+});
+document.getElementById('analyzeBtn')?.addEventListener('click', () => {
+  if (typeof handleAnalyze === 'function') handleAnalyze();
+});
+document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
+  const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
+  if (!res) return alert('請先完成分析');
+  const box = document.getElementById('thaReportBox');
+  if (box) box.style.display = '';
+  const sid = document.getElementById('thaRptSignalId');
+  if (sid && !sid.value) {
+    const name = window.thaLoadedCsvName || '';
+    const m = name.match(/(?:forex-forest|algo-forest)-signals-page-(\d+)/i);
+    if (m) sid.value = m[1];
+  }
+  const nm = document.getElementById('thaRptName');
+  if (nm && !nm.value) nm.value = document.getElementById('eaSelect')?.value || '';
+});
+document.getElementById('resetBtn')?.addEventListener('click', () => {
+  const f = document.getElementById('csvFile');
+  if (f) f.value = '';
+  window.thaLoadedCsvText = null;
+  window.thaLoadedCsvName = null;
+  document.getElementById('tha-status').innerHTML = '';
+  document.getElementById('analysisArea').style.display = 'none';
+  const box = document.getElementById('thaReportBox');
+  if (box) box.style.display = 'none';
+});
+document.querySelectorAll('#heatmapViewBy button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#heatmapViewBy button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (typeof renderHeatmap === 'function' && lastResult) renderHeatmap(lastResult);
+  });
+});
+
+</script>
+</body></html>
