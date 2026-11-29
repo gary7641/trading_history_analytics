@@ -81,7 +81,46 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
       <label class="form-label small text-muted">上傳 CSV</label>
       <input type="file" id="csvFile" accept=".csv,.txt" class="form-control" style="min-width:240px;">
     </div>
-    <label class="small d-block mb-1"><input type="checkbox" id="thaRptShowAll" checked> Show All（Exclude RAW）</label>
+    <div>
+      <label class="form-label small text-muted">EA</label>
+      <select id="eaSelect" class="form-select" style="min-width:220px;">
+        <option value="SMA 3.0">SMA 3.0</option>
+        <option value="MKD 3.0">MKD 3.0</option>
+        <option value="FLASH 3.0">FLASH 3.0</option>
+        <option value="S10 3.0">S10 3.0</option>
+        <option value="SMA Pro 5.0">SMA Pro 5.0</option>
+        <option value="MKD Pro 5.0">MKD Pro 5.0</option>
+        <option value="Non FF EA with Martingale">Non FF EA with Martingale</option>
+        <option value="Non FF EA without Martingale">Non FF EA without Martingale</option>
+        <option value="Manual">Manual</option>
+      </select>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" id="analyzeBtn" class="btn btn-primary-a2">開始分析</button>
+      <button type="button" id="exportPdfBtn" class="btn btn-secondary-a2">EXPORT PDF</button>
+      <button type="button" id="resetBtn" class="btn btn-secondary-a2">Reset</button>
+    </div>
+    </div>
+    <div id="thaReportBox" class="border rounded-3 p-3 mt-3 bg-light" style="display:none;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <strong>THA Report</strong>
+        <select id="thaRptTpl" class="form-select form-select-sm" style="width:auto;">
+          <option value="analyst" selected>Analyst（Show All − RAW）</option>
+          <option value="board">Board Pack</option>
+          <option value="audit">Audit Trail</option>
+        </select>
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-md-3"><label class="form-label small mb-0">Signal ID *</label>
+          <input id="thaRptSignalId" class="form-control form-control-sm" placeholder="36912"></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Signal Name</label>
+          <input id="thaRptName" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Broker / AC</label>
+          <input id="thaRptBroker" class="form-control form-control-sm" placeholder="Vantage · DEMO"></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Owner（可空）</label>
+          <input id="thaRptOwner" class="form-control form-control-sm"></div>
+      </div>
+      <label class="small d-block mb-1"><input type="checkbox" id="thaRptShowAll" checked> Show All（Exclude RAW）</label>
       <div id="thaRptChaps" class="d-flex flex-wrap gap-2 small mb-2">
         <label><input type="checkbox" data-chap="cover" checked> 0 封面</label>
         <label><input type="checkbox" data-chap="snap" checked> 1 Snapshot</label>
@@ -99,7 +138,7 @@ body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:
       </div>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-sm btn-outline-secondary" id="thaRptCancel">取消</button>
-        <button type="button" class="btn btn-sm btn-primary" id="thaRptGo">⬇ Export PDF</button>
+        <button type="button" class="btn btn-sm btn-primary" id="thaRptGo">Export PDF</button>
       </div>
     </div>
   <div id="tha-status" class="mt-3 small"></div>
@@ -4224,6 +4263,10 @@ document.querySelectorAll('#analysisMenu button').forEach(btn => {
 });
 document.getElementById('analyzeBtn')?.addEventListener('click', () => {
   if (typeof handleAnalyze === 'function') handleAnalyze();
+});
+document.getElementById('csvFile')?.addEventListener('change', () => {
+  const f = document.getElementById('csvFile');
+  if (f && f.files && f.files[0] && typeof handleAnalyze === 'function') handleAnalyze();
 });
 document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
   const res = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : window.lastResult;
